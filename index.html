@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="uk">
 <head>
+<link rel="manifest" href="manifest.json">
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Λέξεις — грецька для Кіпру</title>
@@ -1673,8 +1675,9 @@ function renderMission(){
 function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RULES.filter(r=>state.rules && state.rules[r.id]);
   open.forEach(r=>{ const d=el("details"); d.append(el("summary",null,r.title), ruleBody(r)); bx.append(d); });
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
-const APP_VER="1.0";
+const APP_VER="1.0.1";
 const CHANGELOG=[
+ {v:"1.0.1", d:"07.12.2026", t:["Іконка на головному екрані відкриває застосунок без браузера","Працює і без інтернету (після першого відкриття)"]},
  {v:"1.0", d:"07.12.2026", t:["Перша повна версія: 37 топіків, ~2650 карток, історії, слух і вимова, «Нове речення»"]}
 ];
 function renderVersion(){
@@ -3146,5 +3149,6 @@ $("pcApply").onclick=()=>{ let d; try{ d=pcDecode($("pcText").value); }catch(e){
 $("resetBtn").onclick=()=>{ if(confirm("Скинути весь прогрес? Це не можна скасувати.")){ state=freshState(); touch(); renderHome(); } };
 renderHome();
 </script>
+<script>if("serviceWorker" in navigator && location.protocol==="https:"){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 </body>
 </html>
