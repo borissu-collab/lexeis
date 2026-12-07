@@ -1675,8 +1675,9 @@ function renderMission(){
 function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RULES.filter(r=>state.rules && state.rules[r.id]);
   open.forEach(r=>{ const d=el("details"); d.append(el("summary",null,r.title), ruleBody(r)); bx.append(d); });
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
-const APP_VER="1.0.1";
+const APP_VER="1.0.2";
 const CHANGELOG=[
+ {v:"1.0.2", d:"07.12.2026", t:["Код прогресу у ~8 разів коротший — вміщається в одне повідомлення"]},
  {v:"1.0.1", d:"07.12.2026", t:["Іконка на головному екрані відкриває застосунок без браузера","Працює і без інтернету (після першого відкриття)"]},
  {v:"1.0", d:"07.12.2026", t:["Перша повна версія: 37 топіків, ~2650 карток, історії, слух і вимова, «Нове речення»"]}
 ];
@@ -3137,13 +3138,39 @@ $("abcBtn").onclick=()=>{ renderAbc(); show("abc"); };
 $("abcBack").onclick=()=>{ show("home"); renderHome(); };
 $("quitBtn").onclick=()=>{ if(S && S.total>0) finish(); else {show("home"); renderHome();} };
 $("stBack").onclick=closeStory;
-function pcEncode(){ return "LX1:"+btoa(unescape(encodeURIComponent(JSON.stringify(state)))); }
-function pcDecode(code){ const c=code.trim().replace(/\s+/g,""); if(!c.startsWith("LX1:")) throw 0; return normalize(JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))))); }
-$("pcCopy").onclick=async()=>{ const code=pcEncode(); const ta=$("pcText"); ta.value=code; ta.classList.remove("hidden"); $("pcApply").classList.add("hidden"); ta.readOnly=true;
+// LX2 = compressed (≈5× shorter, fits one message). LX1 codes still load.
+const b64u=u8=>{ let s=""; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); };
+const unb64u=t=>{ const s=atob(t.replace(/-/g,"+").replace(/_/g,"/")); const u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; };
+async function zpipe(u8,mode){ const st=new Blob([u8]).stream().pipeThrough(mode==="c"?new CompressionStream("deflate-raw"):new DecompressionStream("deflate-raw")); return new Uint8Array(await new Response(st).arrayBuffer()); }
+// Words packed as base36 rows: idΔ,b,d,c,w,f,k,m (dates = days from a base; trailing empties dropped), then deflate.
+const DAY0=Date.UTC(2026,0,1); const dn=x=>x?Math.round((Date.parse(x)-DAY0)/864e5):""; const nd=n=>n===""||n==null?undefined:new Date(DAY0+n*864e5).toISOString().slice(0,10);
+// Columnar layout (one column per field) compresses far better than rows.
+function packWords(ws){ const ids=Object.keys(ws).filter(k=>/^w\d+$/.test(k)).map(k=>+k.slice(1)).sort((a,b)=>a-b); const F=["b","d","c","w","f","k","m"], D={d:1,f:1,k:1,m:1};
+  const cols={i:[]}; F.forEach(f=>cols[f]=[]); let prev=0, pd={d:0,f:0,k:0,m:0};
+  ids.forEach(n=>{ const x=ws["w"+n]; cols.i.push((n-prev).toString(36)); prev=n;
+    F.forEach(f=>{ if(D[f]){ const v=dn(x[f]); if(v===""){ cols[f].push(""); } else { cols[f].push((v-pd[f]).toString(36)); pd[f]=v; } } else cols[f].push(x[f]?Math.min(+x[f],35).toString(36):""); }); });
+  const other={}; Object.keys(ws).forEach(k=>{ if(!/^w\d+$/.test(k)) other[k]=ws[k]; });
+  const out={o:other}; Object.keys(cols).forEach(k=>{ const c=cols[k]; while(c.length && c[c.length-1]==="") c.pop(); out[k]=c.join(","); }); return out; }
+function unpackWords(pk){ const ws=Object.assign({},pk.o||{}); const col=k=>(pk[k]||"").split(","); const ids=col("i").filter(x=>x!==""); const F=["b","d","c","w","f","k","m"], D={d:1,f:1,k:1,m:1}; const C={}; F.forEach(f=>C[f]=col(f));
+  let prev=0, pd={d:0,f:0,k:0,m:0};
+  ids.forEach((v,i)=>{ prev+=parseInt(v,36); const x={};
+    F.forEach(f=>{ const r=C[f][i]; if(D[f]){ if(r!==undefined && r!==""){ pd[f]+=parseInt(r,36); x[f]=nd(pd[f]); } } else x[f]=r?parseInt(r,36):0; });
+    if(!x.d) x.d=today(); ws["w"+prev]=x; }); return ws; }
+async function pcEncode(){ const d=Object.assign({},state,{hist:(state.hist||[]).slice(-30)}); const pk=packWords(state.words||{}); delete d.words; d.W=pk;
+  const raw=new TextEncoder().encode(JSON.stringify(d));
+  if(typeof CompressionStream==="function"){ try{ return "LX3:"+b64u(await zpipe(raw,"c")); }catch(e){} }
+  return "LX1:"+btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign({},state,{hist:d.hist}))))); }
+async function pcDecode(code){ const c=code.trim().replace(/\s+/g,"");
+  if(c.startsWith("LX3:")){ const d=JSON.parse(new TextDecoder().decode(await zpipe(unb64u(c.slice(4)),"d"))); d.words=unpackWords(d.W||{}); delete d.W; return normalize(d); }
+  if(c.startsWith("LX2:")) return normalize(JSON.parse(new TextDecoder().decode(await zpipe(unb64u(c.slice(4)),"d"))));
+  if(c.startsWith("LX1:")) return normalize(JSON.parse(decodeURIComponent(escape(atob(c.slice(4))))));
+  throw 0; }
+let pcReady=null; $("more").addEventListener("toggle",()=>{ pcReady=null; if($("more").open) pcEncode().then(c=>pcReady=c); });
+$("pcCopy").onclick=async()=>{ const code=pcReady || await pcEncode(); const ta=$("pcText"); ta.value=code; ta.classList.remove("hidden"); $("pcApply").classList.add("hidden"); ta.readOnly=true;
   let ok=false; try{ await navigator.clipboard.writeText(code); ok=true; }catch(e){} if(!ok){ ta.focus(); ta.select(); try{ ok=document.execCommand("copy"); }catch(e){} }
   $("pcMsg").textContent = ok ? "Скопійовано. Збережіть у нотатках або надішліть собі." : "Виділіть код вище й скопіюйте вручну."; };
-$("pcLoad").onclick=()=>{ const ta=$("pcText"); ta.readOnly=false; ta.value=""; ta.placeholder="Вставте код, що починається з LX1:"; ta.classList.remove("hidden"); $("pcApply").classList.remove("hidden"); $("pcMsg").textContent=""; ta.focus(); };
-$("pcApply").onclick=()=>{ let d; try{ d=pcDecode($("pcText").value); }catch(e){ $("pcMsg").textContent="Код не розпізнано. Перевірте, що скопіювали його повністю."; return; }
+$("pcLoad").onclick=()=>{ const ta=$("pcText"); ta.readOnly=false; ta.value=""; ta.placeholder="Вставте код, що починається з LX"; ta.classList.remove("hidden"); $("pcApply").classList.remove("hidden"); $("pcMsg").textContent=""; ta.focus(); };
+$("pcApply").onclick=async()=>{ let d; try{ d=await pcDecode($("pcText").value); }catch(e){ $("pcMsg").textContent="Код не розпізнано. Перевірте, що скопіювали його повністю."; return; }
   const b=$("pcApply"); if(!b.dataset.sure){ b.dataset.sure="1"; b.textContent="Так, замінити поточний прогрес"; $("pcMsg").textContent="У коді: "+Object.keys(d.words).length+" слів. Поточний прогрес на цьому пристрої буде замінено."; return; }
   delete b.dataset.sure; b.textContent="Відновити прогрес з коду"; state=d; state.updatedAt=0; touch(); $("pcText").classList.add("hidden"); b.classList.add("hidden"); $("pcMsg").textContent="Готово: прогрес відновлено."; renderHome(); };
 $("resetBtn").onclick=()=>{ if(confirm("Скинути весь прогрес? Це не можна скасувати.")){ state=freshState(); touch(); renderHome(); } };
