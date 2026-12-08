@@ -223,6 +223,7 @@ body:not(.has-tts) .say{display:none}
 #card .prompt.rule ~ .next{margin-top:auto}
 .rbul{margin:-4px 0 12px;padding-left:20px;font-size:15px;line-height:1.7}
 .rbul li::marker{color:var(--lemon)}
+.quietbtn{display:block;margin:-4px 0 10px auto;border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .capn{margin-top:6px;font-size:13px;color:var(--muted)}
 .rtab{width:100%;border-collapse:collapse;margin:0 0 12px}
 .rtab td{padding:9px 8px 9px 0;border-top:1px solid var(--line);font-size:16px;vertical-align:baseline}
@@ -1642,6 +1643,7 @@ function audioOK(){ return !!(tts||synthVoice||(synthAny && !noGreek && !IN_CLAU
 (function initSynth(){ try{ if(!("speechSynthesis" in window)) return; synthAny=true; const pick=()=>{ const vs=speechSynthesis.getVoices(); const v=vs.find(v=>/^el/i.test(v.lang)); if(v && !synthVoice){ synthVoice=v; noGreek=false; refreshAudio(); } else if(!v && vs.length>5){ noGreek=true; } }; pick(); speechSynthesis.addEventListener("voiceschanged",pick); }catch(e){} })();
 function synthSpeak(t,slow){ try{ const ss=speechSynthesis; if(ss.speaking||ss.pending) ss.cancel(); const u=new SpeechSynthesisUtterance(t); if(synthVoice) u.voice=synthVoice; u.lang=synthVoice?synthVoice.lang:"el-GR"; u.rate=slow?0.6:0.85; ss.speak(u); }catch(e){} }
 function speak(text, slow){
+  try{ if(S && S.quiet) return; }catch(e){}
   const t=text.replace(/…/g,"").replace(/\s*\(.*?\)/g,"");
   if(tts){ tts.speak(t,{language:"el", rate:slow?0.7:0.85}).catch(e=>{ if(e && (e.code==="not_granted"||e.code==="unavailable")){ tts=null; refreshAudio(); if(synthVoice) synthSpeak(t,slow); } }); return; }
   if(synthVoice || (synthAny && !IN_CLAUDE)) synthSpeak(t,slow);
@@ -1704,7 +1706,7 @@ function renderSky(){
   $("todayLine").textContent = p==="night"
     ? (done ? "Сесію пройдено. Καληνύχτα!" : "Ще встигнете одну сесію до сну.")
     : (done ? "Сесію пройдено: сонце в зеніті." : "Пройдіть сесію, і сонце підніметься в зеніт.");
-  $("startTitle").textContent = done ? "Ще одна сесія" : "Почати сесію";
+  $("startTitle").textContent = (typeof loadSess==="function" && loadSess()) ? "Продовжити сесію" : done ? "Ще одна сесія" : "Почати сесію";
 }
 function renderWotd(){ if(!$("wotd")) return;
   const all=WORDS.filter(w=>(w.x||w.xe) && w.kind==="word"); if(!all.length) return;
@@ -1733,8 +1735,9 @@ function renderMission(){
 function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RULES.filter(r=>state.rules && state.rules[r.id]);
   open.forEach(r=>{ const d=el("details"); d.append(el("summary",null,r.title), ruleBody(r)); bx.append(d); });
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
-const APP_VER="1.0.9";
+const APP_VER="1.1";
 const CHANGELOG=[
+ {v:"1.1", d:"08.12.2026", t:["Незакінчена сесія зберігається до кінця дня — «Продовжити сесію»","«🔇 Зараз без звуку»: картки на слух у цій сесії замінюються звичайними"]},
  {v:"1.0.9", d:"08.12.2026", t:["Нове слово: більші транскрипція й переклад, звук поруч із вимовою","Розбір по буквах — лише поки вчите абетку"]},
  {v:"1.0.8", d:"08.12.2026", t:["Після помилки — як читається кирилицею, без розбору по буквах","«салат» — це η σαλάτα (і салáта)"]},
  {v:"1.0.7", d:"08.12.2026", t:["Після помилки — переклад і розбір по буквах (лише для коротких слів)","Слух: грецькою + переклад; вимова: грецькою + як сказати","Менше дублювання в картках"]},
@@ -1779,6 +1782,7 @@ function renderHome(){
   const parts=[]; if(plan.fresh) parts.push(plan.fresh+" нових"); if(plan.due) parts.push(plan.due+" на повторення"); if(plan.review) parts.push(plan.review+" для закріплення");
   const mins=Math.max(2, Math.round((plan.fresh*2+plan.due+plan.review)*9/60));
   { const tot=plan.fresh+plan.due+plan.review; $("startSub").textContent = tot ? (plan.fresh ? plan.fresh+" нових · " : "")+tot+" "+(tot%10===1&&tot%100!==11?"картка":(tot%10>=2&&tot%10<=4&&(tot%100<12||tot%100>14))?"картки":"карток")+" · ≈"+mins+" хв" : "Усе повторено. Можна закріпити ще раз"; }
+  { const x=loadSess(); if(x){ const left=x.queue.length-x.i; $("startTitle").textContent="Продовжити сесію"; $("startSub").textContent="Ще "+left+" "+plUk(left,"картка","картки","карток")+" · почали сьогодні"; } }
   const fb = currentFocus(); const fi = PATH.indexOf(fb);
   const box = $("blocks"); box.replaceChildren();
   PATH.forEach((b,idx)=>{
@@ -2605,7 +2609,7 @@ function startSession(){
   if(queue.length>=8 && Math.random()<0.7){ const d=cmpGen(); if(d) queue.splice(Math.floor(queue.length*0.5),0,{type:"compose",cmp:d});
     if(progDay()>=55 && queue.length>=12 && Math.random()<0.6){ const d2=cmpGen(); if(d2 && d2.uk!==d.uk) queue.splice(Math.floor(queue.length*0.85),0,{type:"compose",cmp:d2}); } }
   S={intro, queue, i:0, tested:new Set(), correct:0, total:0, missed:new Map(), retried:new Set()};
-  show("session"); renderCard();
+  saveSess(); show("session"); renderCard();
 }
 
 /* Profile: name (in Greek letters for «Με λένε …») and gender for «я»-phrases */
@@ -2778,7 +2782,7 @@ function renderCard(){
   const left=totalLen-S.i; $("num").textContent = left<=1 ? "остання" : "ще "+left;
   if(c.type==="listen"){ if(!audioOK()){ advance(); return; } renderListen(c); return; }
   if(c.type==="lsent"){ if(!audioOK()){ advance(); return; } renderLsent(c); return; }
-  if(c.type==="hear"){ if(!audioOK()){ c.type="recognize"; } else { renderListen(c); return; } }
+  if(c.type==="hear"){ if(!audioOK() || S.quiet){ c.type="recognize"; } else { renderListen(c); return; } }
   if(c.type==="speak"){ if(!speechOK()){ advance(); return; } renderSpeak(c); return; }
   if(c.type==="flip"){ renderFlip(c); return; }
   if(c.type==="gintro"){ renderGroupIntro(c); return; }
@@ -2929,9 +2933,17 @@ function grade(id, ok, c){
 function advance(){
   clearTimeout(S.timer);
   S.i++;
-  if(S.i>=S.queue.length) return finish();
-  renderCard();
+  if(S.i>=S.queue.length){ clearSess(); return finish(); }
+  saveSess(); renderCard();
 }
+// An unfinished session is kept until midnight: closing the app mid-session (child asleep, call…) loses nothing.
+const SESS_KEY="lexeis-sess";
+function saveSess(){ if(!S || S.listen) return; try{ localStorage.setItem(SESS_KEY, JSON.stringify({d:today(), queue:S.queue, i:S.i, correct:S.correct, total:S.total, missed:[...S.missed], retried:[...S.retried], tested:[...S.tested], intro:[...(S.intro||[])], quiet:!!S.quiet})); }catch(e){} }
+function clearSess(){ try{ localStorage.removeItem(SESS_KEY); }catch(e){} }
+function loadSess(){ try{ const x=JSON.parse(localStorage.getItem(SESS_KEY)||"null"); if(!x || x.d!==today() || !Array.isArray(x.queue) || x.i>=x.queue.length || x.queue.some(c=>c.id && !BY_ID[c.id])) return null; return x; }catch(e){ return null; } }
+function resumeSess(){ const x=loadSess(); if(!x) return startSession();
+  S={intro:new Set(x.intro), queue:x.queue, i:x.i, tested:new Set(x.tested), correct:x.correct, total:x.total, missed:new Map(x.missed), retried:new Set(x.retried), quiet:x.quiet};
+  show("session"); renderCard(); }
 function vmode(){ const m=state.vmode||{l:true,s:false}; const l=m.l && audioOK(), sp=m.s && speechOK(); return (l||sp) ? {l, s:sp} : {l:audioOK(), s:!audioOK() && speechOK()}; }
 function openVoice(){ if(!audioOK() && !speechOK()){ $("helpBtn").onclick(); return; } renderVpick(); show("vpick"); }
 function renderVpick(){ const box=$("vpOpts"); box.replaceChildren(); const m=vmode();
@@ -2972,6 +2984,7 @@ function vmark(id,bit){ state.vx=state.vx||{}; state.vx[id]=(state.vx[id]||0)|bi
 function renderListen(c){
   const w=BY_ID[c.id]; const box=$("card"); box.replaceChildren();
   box.append(el("p","ask","🎧 Що ви почули?"));
+  if(c.type==="hear"){ const q=el("button","quietbtn","🔇 Зараз без звуку"); q.onclick=()=>{ S.quiet=true; try{ speechSynthesis.cancel(); }catch(e){} S.queue.forEach((x,k)=>{ if(k>=S.i && x.type==="hear") x.type="recognize"; }); saveSess(); renderCard(); }; box.append(q); }
   const p=el("div","prompt lis");
   const play=el("button","playbig","🔊"); play.setAttribute("aria-label","Слухати ще раз"); play.onclick=()=>speak(w.g);
   const slow=el("button","slow","Повільніше"); slow.onclick=()=>speak(w.g,true);
@@ -3167,7 +3180,7 @@ function badgeCard(nb){ const c=el("div","cel bdg"); const burst=el("div","bc-bu
 function badgeBest(){ if(typeof state.bd!=="number") state.bd=BADGES.filter(b=>(state.streak.count||0)>=b.d).reduce((a,b)=>b.d,0); return state.bd; }
 function dayWord(n){const a=n%10,b=n%100; if(a===1&&b!==11) return "день"; if(a>=2&&a<=4&&(b<12||b>14)) return "дні"; return "днів";}
 
-$("startBtn").onclick=startSession;
+$("startBtn").onclick=()=>{ loadSess() ? resumeSess() : startSession(); };
 $("againBtn").onclick=startSession;
 $("pathLine").onclick=()=>{ const m=$("more"); m.open=true; m.scrollIntoView({behavior:"smooth",block:"start"}); };
 $("listenBtn").onclick=openVoice; $("vpBack").onclick=()=>{ renderHome(); show("home"); }; $("vpGo").onclick=startListen;
