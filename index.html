@@ -200,12 +200,17 @@ body:not(.has-tts) .say{display:none}
 .rb p{margin:0 0 12px;font-size:16px;line-height:1.55}
 .rb p b.gw{font-family:var(--greek);font-weight:600}
 .prompt .tr.lt{font-size:26px;font-weight:600;color:var(--ink);margin-top:4px}
-.rtab th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:0 8px 6px 0;text-transform:uppercase;letter-spacing:.04em}
+.rtab th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:0 8px 6px 0}
 .rb p.rafter{font-size:15px;margin-top:4px}
 .mean b.hl{color:var(--sea);background:rgba(29,92,140,.12);border-radius:4px;padding:0 2px}
+.rex{background:rgba(255,255,255,.55);border-radius:14px;padding:12px 14px;margin:4px 0 12px}
+.rexg{font-family:var(--greek);font-size:22px;font-weight:600;color:var(--ink);line-height:1.3}
+.rext{font-size:15px;color:var(--ink);opacity:.75;margin-top:2px}
+#card .prompt.rule{flex:0 0 auto}
+#card .prompt.rule ~ .next{margin-top:auto}
 .capn{margin-top:6px;font-size:13px;color:var(--muted)}
 .rtab{width:100%;border-collapse:collapse;margin:0 0 12px}
-.rtab td{padding:9px 8px 9px 0;border-top:1px solid var(--line);font-size:15px;vertical-align:top}
+.rtab td{padding:9px 8px 9px 0;border-top:1px solid var(--line);font-size:16px;vertical-align:baseline;color:var(--ink)}
 .rtab td.g{font-family:var(--greek);font-size:17px;white-space:nowrap}
 #rules details{padding:13px 0;border-bottom:1px solid var(--line)}
 #rules details:last-child{border-bottom:0}
@@ -1236,27 +1241,30 @@ const RULES = [{id:"caps",title:"Вивіски — без наголосів",w
 {id:"plural",title:"Множина для замовлень",when:w=>w.b===18,lines:["Після 2, 3… — множина. Закінчення залежить від роду:"],head:["Одне", "Кілька", "Зміна"],table:[["η μπύρα", "→ δύο μπύρες", "-α → -ες"], ["το νερό", "→ δύο νερά", "-ο → -α"], ["το κρασί", "→ τρία κρασιά", "-ι → -ια"], ["ο καφές", "→ δύο καφέδες", "виняток"]]},
 {id:"acc",title:"Знахідний відмінок",when:w=>w.b===15,lines:["Після дієслова (кого? що?) змінюється артикль:", "У чоловічому роді ще й зникає кінцеве -ς."],head:["Артикль", "Приклад"],table:[["ο → τον", "θέλω τον καφέ"], ["η → την", "θέλω την μπύρα"], ["το → το", "θέλω το νερό"]]},
 {id:"na",title:"να + дієслово і μην",when:w=>w.b===16,lines:["να + дієслово = «-ти». μην — «не» в проханнях:"],table:[["θέλω να πάω", "хочу піти"], ["μπορώ να πληρώσω", "можу заплатити"], ["μην ανησυχείτε", "не хвилюйтеся"]]},
-{id:"letters",noArt:1,title:"Три букви — один звук «і»",when:w=>w.bare==="Υ υ",lines:["η, ι та υ читаються однаково — «і».","Пізніше додадуться ει та οι — теж «і»."],head:["Буква", "Звук"],table:[["η","і"],["ι","і"],["υ","і"]]},
-{id:"digraphs",title:"Дві букви — один звук",when:w=>w.b===9,lines:["Ці пари читаються як один звук:"],head:["Букви", "Звук"],table:[["ου", "у"], ["αι", "е"], ["ει, οι", "і"], ["μπ", "б"], ["ντ", "д"], ["γκ", "ґ"], ["τσ", "ц"], ["αυ, ευ", "ав, ев (інколи аф, еф)"]]},
+{id:"letters",noArt:1,post:1,title:"П’ять способів написати «і»",when:w=>w.bare==="οι",lines:["Усі вони читаються однаково:"],ex:[["η · ι · υ · ει · οι = і","п’ять букв — один звук"]],after:["Різниця лише в написанні — вимова та сама."],table:[]},
+{id:"digraphs",post:1,title:"Дві голосні — один звук",when:w=>w.bare==="ευ",lines:["Ці пари читаються як один звук:"],head:["Букви", "Звук"],table:[["ου", "у"], ["αι", "е"], ["αυ", "ав / аф"], ["ευ", "ев / еф"]],after:["аф, еф — перед κ, π, τ, χ, σ: αυτό — афтó."]},
+{id:"cons2",post:1,title:"Дві приголосні — один звук",when:w=>w.bare==="γγ",lines:["Ці пари читаються як один звук:"],head:["Букви","Звук"],table:[["μπ","б"],["ντ","д"],["γκ, γγ","ґ"],["τσ","ц"]]},
 {id:"neg",title:"Заперечення",when:w=>w.g.toLowerCase().startsWith('δεν'),lines:["δεν ставлять перед дієсловом:"],table:[["δεν θέλω", "не хочу"], ["δεν καταλαβαίνω", "не розумію"]]},
 {id:"cyprus",title:"Кіпрський діалект",when:w=>w.bare==='ίντα κάμνεις;',lines:["Почуєте всюди, але говорити можна стандартною грецькою:"],head:["Стандартна", "Кіпрська"],table:[["και", "τζιαι (че)"], ["είναι", "εν"], ["θάλασσα", "довге «с»: талас-са"]]},
-{id:"articles2",title:"Рід і артикль",when:w=>['ο','η','το'].includes(w.art),lines:["Артикль показує рід слова. Рід видно із закінчення:"],head:["Артикль","Рід","Закінчення"],table:[["ο","він","-ος, -ας, -ης"],["η","вона","-α, -η"],["το","воно","-ο, -ι, -μα"]],after:["Приклади: ο καφές · η μπύρα · το νερό","Рід не збігається з українським і англійським: το παιδί — дитина (воно).","Множина: οι — для «він» і «вона», τα — для «воно»."]},
+{id:"articles2",title:"Рід і артикль",when:w=>['ο','η','το'].includes(w.art),lines:["Артикль показує рід слова. Рід видно із закінчення:"],head:["Артикль", "Рід", "Закінчення"],table:[["ο", "він", "-ος, -ας, -ης"], ["η", "вона", "-α, -η"], ["το", "воно", "-ο, -ι, -μα"]],after:["Приклади: ο καφές (він) · η μπύρα (вона) · το νερό (воно)", "Рід не збігається з українським і англійським: το παιδί — дитина (воно)."]},
+{id:"artpl",noArt:1,title:"Множина артиклів",when:w=>/^(οι|τα) /.test(w.g||""),lines:["У множині лише два артиклі:"],head:["Однина","Множина"],table:[["ο, η","οι"],["το","τα"]],after:["Приклади: οι εκπτώσεις — знижки · τα λεφτά — гроші"]},
 {id:"n1",title:"Числа 1–10",when:w=>w.bare==='ένα',lines:["Корені знайомі:"],table:[["δύο", "дует"], ["τρία", "тріо"], ["πέντε", "пентагон"], ["δέκα", "декада"]],after:["7, 8, 9 мають дві форми — обидві правильні."]},
 {id:"n2",title:"Числа 11–19",when:w=>w.bare==='έντεκα',lines:["11 і 12 — окремі слова, далі δέκα + одиниця:"],table:[["11", "έντεκα"], ["12", "δώδεκα"], ["13", "δεκατρία"], ["15", "δεκαπέντε"]]},
 {id:"n3",title:"Десятки",when:w=>w.bare==='είκοσι',lines:["Десятки закінчуються на -ντα, складені — поруч:"],table:[["20", "είκοσι"], ["30", "τριάντα"], ["40", "σαράντα"], ["100", "εκατό"], ["25", "είκοσι πέντε"]]},
 {id:"price",title:"Ціни",when:w=>w.bare==='ευρώ',lines:["Ціну кажуть двома числами через και:"],table:[["8,50 €", "οκτώ και πενήντα"], ["λεπτά", "центи (і хвилини)"], ["λεφτά", "гроші"]]},
 {id:"days",title:"Дні тижня",when:w=>w.bare==='Δευτέρα',lines:["Усі дні жіночого роду, крім το Σάββατο:"],table:[["τη Δευτέρα", "у понеділок"], ["το Σάββατο", "у суботу"]]},
 {id:"sent",title:"Речення зі знайомих слів",when:w=>w.b===31,lines:["Блок речень із уже знайомих слів — так вони закріплюються краще."],table:[]},
-{id:"alla",title:"αλλά — «але»",when:w=>w.bare==="Είναι δύσκολο, αλλά ωραίο.",lines:["αλλά = але:"],table:[["Μικρό αλλά ωραίο", "маленький, але гарний"]]},
-{id:"adj",title:"Прикметники",when:w=>w.b===25,lines:["Прикметники тут у формі «воно» (-ο):"],table:[["το σπίτι είναι μεγάλο", "будинок великий"], ["Είναι καλό!", "Це добре!"]]},
-{id:"verbs1",title:"Дієслова у формі «я»",when:w=>w.b===24,lines:["Форма «я» закінчується на -ω:"],table:[["πίνω", "я п’ю"], ["πάω", "я йду"], ["θέλω", "я хочу"]],after:["Інші особи — як у θέλω: -εις, -ει, -ουμε, -ετε."]},
-{id:"past",title:"Минулий час",when:w=>w.b===29,lines:["Наголос зсувається назад, часто з’являється -σα. Найчастіші — неправильні:"],head:["Зараз", "Минуле"],table:[["αγοράζω", "αγόρασα"], ["πληρώνω", "πλήρωσα"], ["πάω", "πήγα"], ["τρώω", "έφαγα"]]},
+{id:"alla",title:"αλλά — «але»",when:w=>w.bare==="Είναι δύσκολο, αλλά ωραίο.",lines:["αλλά = «але»:"],ex:[["Μικρό αλλά ωραίο", "маленький, але гарний"]],table:[]},
+{id:"adj",title:"Прикметники",when:w=>w.b===25,lines:["Прикметники тут у формі «воно» (-ο):"],ex:[["Το σπίτι είναι μεγάλο.", "Будинок великий."], ["Είναι καλό!", "Це добре!"]],table:[]},
+{id:"verbs1",title:"Нові дієслова — як θέλω",when:w=>w.b===24,lines:["Дієслово показуємо у формі «я» (на -ω). Інші особи — як у θέλω:"],head:["Хто", "πίνω — пити"],table:[["я", "πίν-ω"], ["ти", "πίν-εις"], ["він, вона", "πίν-ει"], ["ми", "πίν-ουμε"], ["ви", "πίν-ετε"]]},
+{id:"past",title:"Минулий час",when:w=>w.b===29,lines:["Форма «я». Часто з’являється -σα, наголос зсувається назад:"],head:["", "Зараз", "Минуле"],table:[["купувати", "αγοράζω", "αγόρασα"], ["платити", "πληρώνω", "πλήρωσα"], ["іти", "πάω", "πήγα"], ["їсти", "τρώω", "έφαγα"]],after:["πήγα, έφαγα — неправильні, їх просто запам’ятати."]},
 {id:"verbs",title:"Закінчення показує, хто",when:w=>w.b===6,lines:["Займенник зазвичай не кажуть: θέλω = я хочу."],head:["Хто", "хотіти", "могти"],table:[["я", "θέλ-ω", "μπορ-ώ"], ["ти", "θέλ-εις", "μπορ-είς"], ["він, вона", "θέλ-ει", "μπορ-εί"], ["ми", "θέλ-ουμε", "μπορ-ούμε"], ["ви", "θέλ-ετε", "μπορ-είτε"]]},
 {id:"order",title:"Як замовляти",when:w=>w.b===7,lines:["Замовляючи, змінюється лише чоловічий рід: ένας → έναν."],head:["Слово", "Замовляю"],table:[["ο καφές", "→ έναν καφέ"], ["η μπύρα", "→ μία μπύρα"], ["το νερό", "→ ένα νερό"]]}];
 const HAS_G=/[\u0370-\u03ff\u1f00-\u1fff]/;
 function gBold(p,l){ l.split(/([\u0370-\u03ff\u1f00-\u1fff][\u0370-\u03ff\u1f00-\u1fff'’.,;!…]*(?:\s+[\u0370-\u03ff\u1f00-\u1fff][\u0370-\u03ff\u1f00-\u1fff'’.,;!…]*)*)/).forEach((x,i)=>p.append(i%2? el('b','gw',x) : document.createTextNode(x))); return p; }
 function ruleBody(r){ const d=el('div','rb');
   r.lines.forEach(l=>d.append(gBold(el('p'),l)));
+  (r.ex||[]).forEach(([g,t])=>{ const x=el('div','rex'); x.append(el('div','rexg',g), el('div','rext',t)); d.append(x); });
   if(r.table.length){ const t=el('table','rtab'); if(r.head){ const tr=el('tr','rhead'); r.head.forEach(h=>tr.append(el('th',null,h))); t.append(tr); } r.table.forEach(row=>{ const tr=el('tr'); row.forEach(c=>tr.append(el('td',(A2G[c]&&!r.noArt?'g a-'+A2G[c]:((HAS_G.test(c) && !/[а-яіїєґ]/i.test(c))?'g':null)),c))); t.append(tr); }); d.append(t); }
   (r.after||[]).forEach(l=>d.append(gBold(el('p','rafter'),l)));
   return d; }
@@ -1597,16 +1605,19 @@ function audioHelpEl(){
   const d=el("div","help");
   d.append(el("p","ht","Як увімкнути звук"));
   const ol=el("ol");
-  ["Звук бере грецький голос самого телефону чи комп’ютера.","Android: Налаштування → Загальне керування → Мова → Перетворення тексту на мовлення → Google → встановіть грецьку мову.","iPhone: Налаштування → Універсальний доступ → Усний контент → Голоси → додайте грецький голос.","Після цього перезавантажте сторінку."].forEach(t=>ol.append(el("li",null,t)));
+  ["Звук бере грецький голос самого телефону чи комп’ютера.","Android: Налаштування → Загальне керування → Мова → Перетворення тексту на мовлення → Google → встановіть грецьку мову.","iPhone: вимкніть беззвучний режим — у ньому браузерний голос мовчить.","iPhone: Налаштування → Універсальний доступ → Усний контент → Голоси → Ελληνικά → завантажте голос.","Після цього перезавантажте сторінку."].forEach(t=>ol.append(el("li",null,t)));
   d.append(ol); return d;
 }
-function audioOK(){ return !!(tts||synthVoice); }
-(function initSynth(){ try{ if(!("speechSynthesis" in window)) return; const pick=()=>{ const v=speechSynthesis.getVoices().find(v=>/^el/i.test(v.lang)); if(v && !synthVoice){ synthVoice=v; refreshAudio(); } }; pick(); speechSynthesis.addEventListener("voiceschanged",pick); }catch(e){} })();
-function synthSpeak(t,slow){ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.voice=synthVoice; u.lang=synthVoice.lang; u.rate=slow?0.6:0.85; speechSynthesis.speak(u); }catch(e){} }
+// iPhone home-screen apps often get an EMPTY voice list although Greek speech works with lang="el-GR";
+// so outside Claude we trust the phone unless it lists voices and none is Greek.
+let synthAny=false, noGreek=false;
+function audioOK(){ return !!(tts||synthVoice||(synthAny && !noGreek && !IN_CLAUDE)); }
+(function initSynth(){ try{ if(!("speechSynthesis" in window)) return; synthAny=true; const pick=()=>{ const vs=speechSynthesis.getVoices(); const v=vs.find(v=>/^el/i.test(v.lang)); if(v && !synthVoice){ synthVoice=v; noGreek=false; refreshAudio(); } else if(!v && vs.length>5){ noGreek=true; } }; pick(); speechSynthesis.addEventListener("voiceschanged",pick); }catch(e){} })();
+function synthSpeak(t,slow){ try{ const ss=speechSynthesis; if(ss.speaking||ss.pending) ss.cancel(); const u=new SpeechSynthesisUtterance(t); if(synthVoice) u.voice=synthVoice; u.lang=synthVoice?synthVoice.lang:"el-GR"; u.rate=slow?0.6:0.85; ss.speak(u); }catch(e){} }
 function speak(text, slow){
   const t=text.replace(/…/g,"").replace(/\s*\(.*?\)/g,"");
   if(tts){ tts.speak(t,{language:"el", rate:slow?0.7:0.85}).catch(e=>{ if(e && (e.code==="not_granted"||e.code==="unavailable")){ tts=null; refreshAudio(); if(synthVoice) synthSpeak(t,slow); } }); return; }
-  if(synthVoice) synthSpeak(t,slow);
+  if(synthVoice || (synthAny && !IN_CLAUDE)) synthSpeak(t,slow);
 }
 
 /* Helpers on state */
@@ -1695,8 +1706,9 @@ function renderMission(){
 function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RULES.filter(r=>state.rules && state.rules[r.id]);
   open.forEach(r=>{ const d=el("details"); d.append(el("summary",null,r.title), ruleBody(r)); bx.append(d); });
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
-const APP_VER="1.0.4";
+const APP_VER="1.0.5";
 const CHANGELOG=[
+ {v:"1.0.5", d:"08.12.2026", t:["Правила про букви — підсумком після вивчення, окремо голосні й приголосні","Множина артиклів — окрема картка; дієслова й минулий час — з перекладом","Короткі правила — компактна картка без порожнечі"]},
  {v:"1.0.4", d:"08.12.2026", t:["Нова буква підсвічена в слові-прикладі","«Рід і артикль»: таблиця із закінченнями, приклади окремо"]},
  {v:"1.0.3", d:"08.12.2026", t:["Простіший старт: букви маленькими, коротші підказки","Правила — коротко й структуровано, не більше двох інфо-карток поспіль"]},
  {v:"1.0.2", d:"07.12.2026", t:["Код прогресу у ~8 разів коротший — вміщається в одне повідомлення"]},
@@ -2536,7 +2548,7 @@ function startSession(){
   let fI=0; const items = shuffle([...due,...fresh,...review]).map(w=>freshIds.has(w.id) ? fresh[fI++] : w);
   const queue=[]; let delayed=[]; const rq=new Set(); const gIntro=new Set(), gConv=new Set(), intro=new Set();
   const tick=()=>{delayed.forEach(d=>d.wait--); const ready=delayed.filter(d=>d.wait<=0); delayed=delayed.filter(d=>d.wait>0); ready.forEach(d=>queue.push(d.gid?{type:"match",gid:d.gid}:{id:d.id,type:d.type}));};
-  const addRules=w=>RULES.filter(r=>!state.rules[r.id] && !rq.has(r.id) && r.when(w)).forEach(r=>{ rq.add(r.id); queue.push({type:"rule",rid:r.id}); });
+  const addRules=(w,post)=>RULES.filter(r=>!!r.post===!!post && !state.rules[r.id] && !rq.has(r.id) && r.when(w)).forEach(r=>{ rq.add(r.id); queue.push({type:"rule",rid:r.id}); });
   items.forEach(w=>{
     const gid=W_GRP[w.id];
     if(freshIds.has(w.id)){
@@ -2544,9 +2556,9 @@ function startSession(){
         if(gIntro.has(gid)) return;
         gIntro.add(gid); const g=G_BY[gid];
         const ids=g.ids.filter(id=>!st(id)); ids.forEach(id=>{ intro.add(id); addRules(BY_ID[id]); });
-        queue.push({type:"gintro",gid,ids}); tick(); delayed.push({gid,wait:2}); return;
+        queue.push({type:"gintro",gid,ids}); ids.forEach(id=>addRules(BY_ID[id],true)); tick(); delayed.push({gid,wait:2}); return;
       }
-      addRules(w); queue.push({id:w.id,type:"intro"}); tick(); delayed.push({id:w.id,type:w.kind==="letter"?"read":"recognize",wait:2}); return;
+      addRules(w); queue.push({id:w.id,type:"intro"}); addRules(w,true); tick(); delayed.push({id:w.id,type:w.kind==="letter"?"read":"recognize",wait:2}); return;
     }
     if(gid && (gIntro.has(gid) || gConv.has(gid))) return;
     if(gid && Math.random()<0.4 && G_BY[gid].ids.filter(id=>st(id)).length>=3){ gConv.add(gid); queue.push({type:"match",gid}); tick(); return; }
@@ -2743,7 +2755,7 @@ function renderCard(){
   if(c.type==="match"){ renderMatch(c); return; }
   if(c.type==="order"){ renderOrder(c); return; }
   if(c.type==="compose"){ renderCompose(c); return; }
-  if(c.type==="rule"){ const r=RULES.find(x=>x.id===c.rid); const bx=$("card"); bx.replaceChildren(); bx.append(el("p","ask","📖 Правило · тут нічого відповідати не треба")); const p=el("div","prompt rule info"); p.append(el("h3",null,r.title), ruleBody(r)); bx.append(p); state.rules[r.id]=true; touch(); const nx=el("button","next","Зрозуміло, далі"); nx.onclick=advance; bx.append(nx); return; }
+  if(c.type==="rule"){ const r=RULES.find(x=>x.id===c.rid); const bx=$("card"); bx.replaceChildren(); bx.append(el("p","ask","📖 Правило")); const p=el("div","prompt rule info"); p.append(el("h3",null,r.title), ruleBody(r)); bx.append(p); state.rules[r.id]=true; touch(); const nx=el("button","next","Зрозуміло, далі"); nx.onclick=advance; bx.append(nx); return; }
   const w=BY_ID[c.id];
   const box=$("card"); box.replaceChildren();
   if(c.type==="intro"){
