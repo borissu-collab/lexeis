@@ -2850,7 +2850,7 @@ function whyText(o, w, field, c, whyMap){
   if(c.type==="art"){ const gi=genderInfo(w); return gi && gi.why ? gi.why : "Запам’ятайте разом з артиклем: "+w.g+"."; }
   const x = WORDS.find(x=>x.id!==w.id && x[field]===o);
   if(!x) return "";
-  if(field==="m") return "«"+o+"» — це "+x.g+" ("+x.t+").";
+  if(field==="m") return "«"+o+"» — це "+x.g+".";
   if(field==="g") return x.kind==="letter" ? o+" читається «"+x.t+"»." : o+" означає «"+x.m+"».";
   if(field==="t") return "«"+o+"» — так читається "+x.g+".";
   return "";
