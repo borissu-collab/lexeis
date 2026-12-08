@@ -174,7 +174,19 @@ h2{font-size:15px;margin:28px 2px 12px;font-weight:700}
 .ins{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px;line-height:1.5;text-align:left;border-left:3px solid var(--lemon)}
 .badge{position:absolute;top:14px;left:16px;font-size:12px;font-weight:700;color:var(--lemon-ink)}
 .say{position:absolute;top:10px;right:12px;border:0;background:var(--bg);border-radius:999px;padding:7px 11px;font-size:13px}
-.say.st{position:static;align-self:center;margin:8px auto 2px;display:inline-block}
+.say.st{position:static;align-self:center;margin:8px auto 2px;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:50%;color:var(--ink)}
+#card .prompt.nw .big{font-size:48px;line-height:1.12}
+.prompt.nw .trrow{margin-top:12px;text-align:center}
+.prompt.nw .trrow .tr{position:relative;display:inline-block;font-size:19px;color:var(--ink);opacity:.72;margin:0}
+.prompt.nw .trrow .tr.lt{font-size:26px;opacity:1;font-weight:600}
+.prompt.nw .trrow .say.st{position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);margin:0;width:34px;height:34px;opacity:1}
+.prompt.nw .mean{font-size:21px;font-weight:700;margin-top:6px}
+.prompt.nw .gline{margin-top:10px}
+.prompt.nw .gtag{background:none!important;padding:0;font-size:14px;font-weight:500;color:var(--muted)}
+.prompt.nw .gtag::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--sea)}
+.prompt.nw .gtag.f::before{background:var(--pom)} .prompt.nw .gtag.n::before{background:var(--olive)}
+.prompt.nw .rd{margin-top:18px}
+.prompt.nw .ins{margin-top:28px;font-size:15px;line-height:1.5;padding:12px 14px}
 body:not(.has-tts) .say{display:none}
 .opts{display:grid;gap:8px}
 .opt{width:100%;text-align:left;background:var(--surface);border:1.5px solid transparent;border-radius:16px;padding:15px 16px;font-size:16px;hyphens:none;overflow-wrap:normal;transition:transform .12s}
@@ -1413,6 +1425,11 @@ function hlMean(w){ const d=el("div","mean"); const strip=x=>x.normalize("NFD").
   if(buf) d.append(document.createTextNode(buf)); return d; }
 function bigWord(w){ return wordNode(w,"big"); }
 function plUk(n,a,b,c){ const m=n%10, h=n%100; return (m===1&&h!==11)?a:(m>=2&&m<=4&&(h<12||h>14))?b:c; }
+// Speaker as SVG: emoji look different on every phone.
+const SPK='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function sayBtn(w){ const b=el("button","say st"); b.innerHTML=SPK; b.setAttribute("aria-label","Звук"); b.onclick=()=>speak(w.g); return b; }
+// Letter-by-letter breakdown only while the alphabet is new: until both letter topics are practised AND 10 sessions are done.
+function showTiles(){ const lettersDone=WORDS.filter(x=>x.kind==="letter").every(x=>{ const v=st(x.id); return v && v.b>=2; }); return !(lettersDone && (state.hist||[]).length>=10); }
 function tipOnce(k,n){ try{ const v=+(localStorage.getItem("lexeis-tip-"+k)||0); if(v>=n) return false; localStorage.setItem("lexeis-tip-"+k,v+1); return true; }catch(e){ return true; } }
 function insEl(w){
   if(!w.x && !w.xe) return null;
@@ -1716,8 +1733,9 @@ function renderMission(){
 function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RULES.filter(r=>state.rules && state.rules[r.id]);
   open.forEach(r=>{ const d=el("details"); d.append(el("summary",null,r.title), ruleBody(r)); bx.append(d); });
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
-const APP_VER="1.0.8";
+const APP_VER="1.0.9";
 const CHANGELOG=[
+ {v:"1.0.9", d:"08.12.2026", t:["Нове слово: більші транскрипція й переклад, звук поруч із вимовою","Розбір по буквах — лише поки вчите абетку"]},
  {v:"1.0.8", d:"08.12.2026", t:["Після помилки — як читається кирилицею, без розбору по буквах","«салат» — це η σαλάτα (і салáта)"]},
  {v:"1.0.7", d:"08.12.2026", t:["Після помилки — переклад і розбір по буквах (лише для коротких слів)","Слух: грецькою + переклад; вимова: грецькою + як сказати","Менше дублювання в картках"]},
  {v:"1.0.6", d:"08.12.2026", t:["Кнопка звуку під словом, не накриває його","Довгі підказки скорочено до одного рядка","Менше тексту: коротка відповідь «✓», підказки — лише при помилці","Коротші підписи, групи слів не схожі на правила"]},
@@ -2772,14 +2790,14 @@ function renderCard(){
   const box=$("card"); box.replaceChildren();
   if(c.type==="intro"){
     box.append(el("p","ask",w.kind==="letter"?"Нова буква":"Нове слово"));
-    const p=el("div","prompt");
-    p.append(el("span","badge","нове"));
-    const say=el("button","say st","🔊 Звук"); say.onclick=()=>speak(w.g);
+    const p=el("div","prompt nw");
+    const say=sayBtn(w);
     if(EMO[w.bare]) p.append(emoEl(w.bare,"emo-s"));
     const bigI=bigWord(w);
-    p.append(bigI, say, el("div",w.kind==="letter"?"tr lt":"tr",w.kind==="letter"?"«"+w.t+"»":w.t), (w.kind==="letter"?hlMean(w):el("div","mean",w.m))); if(w.cap) p.append(el("div","capn","велика: "+w.cap));
+    const row=el("div","trrow"); const trs=el("span",w.kind==="letter"?"tr lt":"tr",w.kind==="letter"?"«"+w.t+"»":w.t); trs.append(say); row.append(trs);
+    p.append(bigI, row, (w.kind==="letter"?hlMean(w):el("div","mean",w.m))); if(w.cap) p.append(el("div","capn","велика: "+w.cap));
     { const ge=genderEl(w); if(ge) p.append(ge); }
-    if(w.kind!=="letter"){ p.append(readingEl(w)); if(tipOnce("rd",5)) p.append(el("div","rdnote","Жовта рамка — наголос. Торкніться розбору — прочитає по буквах.")); }
+    if(w.kind!=="letter" && showTiles()){ p.append(readingEl(w)); if(tipOnce("rd",5)) p.append(el("div","rdnote","Жовта рамка — наголос. Торкніться розбору — прочитає по буквах.")); }
     { const ie=insEl(w); if(ie) p.append(ie); }
     box.append(p); fit(bigI);
     const nx=el("button","next","Зрозуміло, далі"); nx.onclick=advance; box.append(nx);
@@ -2830,7 +2848,7 @@ function renderCard(){
   if(c.retry) p.append(el("span","badge","ще раз"));
   const bigEl=el("div","big"+(bigUi?" ui":"")+(c.type==="pic"?" emo":""),bigText); if(c.type==="pic" && SW[w.bare]) bigEl.replaceChildren(swEl(w.bare));
   p.append(bigEl);
-  if(!bigUi){const say=el("button","say st","🔊"); say.setAttribute("aria-label","Звук"); say.onclick=()=>speak(w.g); p.append(say);}
+  if(!bigUi) p.append(sayBtn(w));
   if(c.type==="art") p.append(el("div","tr",w.m));
   box.append(p); fit(bigEl);
   let opts, correctVal = w[field], whyMap = {};
