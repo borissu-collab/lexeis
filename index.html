@@ -1412,6 +1412,7 @@ function hlMean(w){ const d=el("div","mean"); const strip=x=>x.normalize("NFD").
     if(hit){ if(buf){ d.append(document.createTextNode(buf)); buf=""; } d.append(el("b","hl",m.slice(i,i+hit))); i+=hit; } else { buf+=m[i]; i++; } }
   if(buf) d.append(document.createTextNode(buf)); return d; }
 function bigWord(w){ return wordNode(w,"big"); }
+function plUk(n,a,b,c){ const m=n%10, h=n%100; return (m===1&&h!==11)?a:(m>=2&&m<=4&&(h<12||h>14))?b:c; }
 function tipOnce(k,n){ try{ const v=+(localStorage.getItem("lexeis-tip-"+k)||0); if(v>=n) return false; localStorage.setItem("lexeis-tip-"+k,v+1); return true; }catch(e){ return true; } }
 function insEl(w){
   if(!w.x && !w.xe) return null;
@@ -1717,7 +1718,7 @@ function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RU
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
 const APP_VER="1.0.7";
 const CHANGELOG=[
- {v:"1.0.7", d:"08.12.2026", t:["Після помилки — переклад і розбір по буквах, без зайвої транскрипції"]},
+ {v:"1.0.7", d:"08.12.2026", t:["Після помилки — переклад і розбір по буквах (лише для коротких слів)","Слух: грецькою + переклад; вимова: грецькою + як сказати","Менше дублювання в картках"]},
  {v:"1.0.6", d:"08.12.2026", t:["Кнопка звуку під словом, не накриває його","Довгі підказки скорочено до одного рядка","Менше тексту: коротка відповідь «✓», підказки — лише при помилці","Коротші підписи, групи слів не схожі на правила"]},
  {v:"1.0.5", d:"08.12.2026", t:["Правила про букви — підсумком після вивчення, окремо голосні й приголосні","Множина артиклів — окрема картка; дієслова й минулий час — з перекладом","Короткі правила — компактна картка без порожнечі"]},
  {v:"1.0.4", d:"08.12.2026", t:["Нова буква підсвічена в слові-прикладі","«Рід і артикль»: таблиця із закінченнями, приклади окремо"]},
@@ -1782,7 +1783,7 @@ function renderHome(){
     if(status==="later" && idx>fi+3 && !box.dataset.all) row.classList.add("hidden","rest");
     box.appendChild(row);
   });
-  { const rest=box.querySelectorAll(".rest").length; if(rest){ const more=el("button","pathmore","Показати весь шлях · ще "+rest+" топіків"); more.onclick=()=>{ box.dataset.all="1"; box.querySelectorAll(".rest").forEach(r=>r.classList.remove("hidden")); more.remove(); }; box.appendChild(more); } }
+  { const rest=box.querySelectorAll(".rest").length; if(rest){ const more=el("button","pathmore","Показати весь шлях · ще "+rest+" "+plUk(rest,"топік","топіки","топіків")); more.onclick=()=>{ box.dataset.all="1"; box.querySelectorAll(".rest").forEach(r=>r.classList.remove("hidden")); more.remove(); }; box.appendChild(more); } }
   const weak = WORDS.filter(w=>{const s2=st(w.id); return s2 && s2.w>0 && s2.b<KNOWN}).sort((a,b)=>st(b.id).w-st(a.id).w).slice(0,6);
   const wk=$("weak") || el("div");
   weak.forEach(w=>{const r=el("div","row"); const l=el("div"); l.append(el("span","g",w.g)); const tr=el("div","m",w.t); tr.style.textAlign="left"; l.append(tr); r.append(l, el("span","m",w.m)); wk.appendChild(r)});
@@ -2404,7 +2405,6 @@ function renderFlip(c){
   if(w.art) p.append(el("div","tr","з артиклем"));
   const ans=el("div","flipans hidden");
   const g=bigWord(w); ans.append(g, el("div","tr",w.t)); { const ge=genderEl(w); if(ge) ans.append(ge); }
-  if(w.kind!=="letter") ans.append(readingEl(w));
   { const ie=insEl(w); if(ie) ans.append(ie); }
   p.append(ans); box.append(p);
   const show=el("button","next","Показати відповідь");
@@ -2874,10 +2874,10 @@ function feedback(ok, w, c, why){
     if(c.type==="read" && w.kind!=="letter") fb.append(el("div",null,w.m));
     if(c.type==="art"){ const ge=genderEl(w); if(ge) fb.append(ge); }
   } else {
-    if(["recall","rev","gap","build"].includes(c.type)) fb.append(el("div","g",w.g));
+    if(["recall","rev","gap"].includes(c.type)) fb.append(el("div","g",w.g));
     fb.append(el("div",null, w.kind==="letter" ? w.t+"  —  "+w.m : w.m));
     if(c.type==="art"){ const ge=genderEl(w); if(ge) fb.append(ge); }
-    if(w.kind!=="letter") fb.append(readingEl(w));
+    if(w.kind!=="letter" && w.g.split(" ").length<=2) fb.append(readingEl(w));
     if(w.x){ const ib=el("div","ins"); ib.append(el("div",null,"💡 "+w.x)); fb.append(ib); }
   }
   const box=$("card"); box.append(fb);
@@ -2968,7 +2968,7 @@ function renderListen(c){
       if(!ok) b.classList.add("bad");
       if(c.type==="hear"){ haptic(ok?18:[35,45,35]); if(ok){ grade(w.id,true,c); vmark(w.id,1); } else gradeSoft(w.id); }
       else { S.ln++; haptic(ok?18:[35,45,35]); if(ok){ S.lc++; vmark(w.id,1); } else if(!c.retry && !S.retried.has(w.id)){ S.retried.add(w.id); const after=S.queue.length-(S.i+1); S.queue.splice(S.i+1+Math.min(3,Math.max(after,0)),0,{type:"listen",id:w.id,retry:true}); } }
-      const fb=el("div","fb "+(ok?"ok":"bad")); fb.append(el("div","vd",ok?pick(YES):pick(NO.filter(x=>!/Пастка/.test(x)))), bigWord(w), el("div",null,w.t+"  —  "+w.m));
+      const fb=el("div","fb "+(ok?"ok":"bad")); fb.append(el("div","vd",ok?pick(YES):pick(NO.filter(x=>!/Пастка/.test(x)))), bigWord(w), el("div",null,w.m));
       box.append(fb); fit(fb.querySelector(".big"));
       const nx=el("button","next","Далі"); nx.onclick=advance; box.append(nx); fb.scrollIntoView({behavior:"smooth",block:"nearest"});
     }; wrap.append(b); return b; });
@@ -3014,7 +3014,7 @@ function renderSpeak(c){
     $("card").classList.add("answered");
     const fb=el("div","fb "+(ok?"ok":"bad")); fb.append(el("div","vd", ok?pick(YES):"Ще не зовсім."));
     if(heardTxt) fb.append(el("div","why","Почуто: «"+heardTxt+"»"+(/[\u0370-\u03ff]/.test(heardTxt)||!/[a-z]/i.test(heardTxt) ? "" : " — розпізнавач записав латиницею, порівнюю за звучанням")));
-    fb.append(bigWord(w), el("div",null,w.t+"  —  "+w.m));
+    fb.append(bigWord(w), el("div","tr",w.t));
     const say=el("button","say inl","🔊 Як правильно"); say.onclick=()=>speak(w.g); fb.append(say);
     if(!ok){ const me=el("button","selfok", profG()==="f"?"Я сказала правильно ✓":"Я сказав правильно ✓"); me.onclick=()=>{ S.lc++; vmark(w.id,2); haptic(15); fb.className="fb ok"; fb.querySelector(".vd").textContent="Зараховано — розпізнавач просто не впорався."; me.remove(); }; fb.append(me); }
     box.append(fb); fit(fb.querySelector(".big"));
@@ -3026,7 +3026,7 @@ function renderSpeak(c){
       fail:(msg,fatal)=>{ mic.classList.remove("on"); hint.textContent=msg;
         if(fatal){ hint.textContent=msg+" Картки на мовлення вимкнено."; S.queue=S.queue.filter((q,k)=>k<=S.i || q.type!=="speak"); mic.disabled=true; skip.textContent="Далі"; skip.onclick=()=>advance(); } } }); };
   skip.onclick=()=>{ if(done) return; done=true; mic.disabled=true; skip.remove(); const sh=box.querySelector(".swipehint"); if(sh) sh.remove(); mic.remove(); hint.remove(); live.remove(); $("card").classList.add("answered");
-    const fb=el("div","fb"); fb.append(bigWord(w), el("div",null,w.t+"  —  "+w.m)); box.append(fb); fit(fb.querySelector(".big")); speak(w.g);
+    const fb=el("div","fb"); fb.append(bigWord(w), el("div","tr",w.t)); box.append(fb); fit(fb.querySelector(".big")); speak(w.g);
     const nx=el("button","next","Далі"); nx.onclick=advance; box.append(nx); };
 }
 function finishListen(){
