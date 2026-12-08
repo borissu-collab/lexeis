@@ -174,6 +174,7 @@ h2{font-size:15px;margin:28px 2px 12px;font-weight:700}
 .ins{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px;line-height:1.5;text-align:left;border-left:3px solid var(--lemon)}
 .badge{position:absolute;top:14px;left:16px;font-size:12px;font-weight:700;color:var(--lemon-ink)}
 .say{position:absolute;top:10px;right:12px;border:0;background:var(--bg);border-radius:999px;padding:7px 11px;font-size:13px}
+.say.st{position:static;align-self:center;margin:8px auto 2px;display:inline-block}
 body:not(.has-tts) .say{display:none}
 .opts{display:grid;gap:8px}
 .opt{width:100%;text-align:left;background:var(--surface);border:1.5px solid transparent;border-radius:16px;padding:15px 16px;font-size:16px;hyphens:none;overflow-wrap:normal;transition:transform .12s}
@@ -208,9 +209,11 @@ body:not(.has-tts) .say{display:none}
 .rext{font-size:15px;color:var(--ink);opacity:.75;margin-top:2px}
 #card .prompt.rule{flex:0 0 auto}
 #card .prompt.rule ~ .next{margin-top:auto}
+.rbul{margin:-4px 0 12px;padding-left:20px;font-size:15px;line-height:1.7}
+.rbul li::marker{color:var(--lemon)}
 .capn{margin-top:6px;font-size:13px;color:var(--muted)}
 .rtab{width:100%;border-collapse:collapse;margin:0 0 12px}
-.rtab td{padding:9px 8px 9px 0;border-top:1px solid var(--line);font-size:16px;vertical-align:baseline;color:var(--ink)}
+.rtab td{padding:9px 8px 9px 0;border-top:1px solid var(--line);font-size:16px;vertical-align:baseline}
 .rtab td.g{font-family:var(--greek);font-size:17px;white-space:nowrap}
 #rules details{padding:13px 0;border-bottom:1px solid var(--line)}
 #rules details:last-child{border-bottom:0}
@@ -1242,12 +1245,12 @@ const RULES = [{id:"caps",title:"Вивіски — без наголосів",w
 {id:"acc",title:"Знахідний відмінок",when:w=>w.b===15,lines:["Після дієслова (кого? що?) змінюється артикль:", "У чоловічому роді ще й зникає кінцеве -ς."],head:["Артикль", "Приклад"],table:[["ο → τον", "θέλω τον καφέ"], ["η → την", "θέλω την μπύρα"], ["το → το", "θέλω το νερό"]]},
 {id:"na",title:"να + дієслово і μην",when:w=>w.b===16,lines:["να + дієслово = «-ти». μην — «не» в проханнях:"],table:[["θέλω να πάω", "хочу піти"], ["μπορώ να πληρώσω", "можу заплатити"], ["μην ανησυχείτε", "не хвилюйтеся"]]},
 {id:"letters",noArt:1,post:1,title:"П’ять способів написати «і»",when:w=>w.bare==="οι",lines:["Усі вони читаються однаково:"],ex:[["η · ι · υ · ει · οι = і","п’ять букв — один звук"]],after:["Різниця лише в написанні — вимова та сама."],table:[]},
-{id:"digraphs",post:1,title:"Дві голосні — один звук",when:w=>w.bare==="ευ",lines:["Ці пари читаються як один звук:"],head:["Букви", "Звук"],table:[["ου", "у"], ["αι", "е"], ["αυ", "ав / аф"], ["ευ", "ев / еф"]],after:["аф, еф — перед κ, π, τ, χ, σ: αυτό — афтó."]},
+{id:"digraphs",post:1,title:"Дві голосні — один звук",when:w=>w.bare==="ευ",lines:["Ці пари читаються як один звук:"],head:["Букви", "Звук"],table:[["ου", "у"], ["αι", "е"], ["αυ", "ав"], ["ευ", "ев"]],after:["Перед κ, π, τ, χ, σ вони читаються аф, еф.","Приклади:"],bul:["αυγό — авгó", "αυτό — афтó (перед τ)", "ευχαριστώ — ефхарістó (перед χ)"]},
 {id:"cons2",post:1,title:"Дві приголосні — один звук",when:w=>w.bare==="γγ",lines:["Ці пари читаються як один звук:"],head:["Букви","Звук"],table:[["μπ","б"],["ντ","д"],["γκ, γγ","ґ"],["τσ","ц"]]},
 {id:"neg",title:"Заперечення",when:w=>w.g.toLowerCase().startsWith('δεν'),lines:["δεν ставлять перед дієсловом:"],table:[["δεν θέλω", "не хочу"], ["δεν καταλαβαίνω", "не розумію"]]},
 {id:"cyprus",title:"Кіпрський діалект",when:w=>w.bare==='ίντα κάμνεις;',lines:["Почуєте всюди, але говорити можна стандартною грецькою:"],head:["Стандартна", "Кіпрська"],table:[["και", "τζιαι (че)"], ["είναι", "εν"], ["θάλασσα", "довге «с»: талас-са"]]},
-{id:"articles2",title:"Рід і артикль",when:w=>['ο','η','το'].includes(w.art),lines:["Артикль показує рід слова. Рід видно із закінчення:"],head:["Артикль", "Рід", "Закінчення"],table:[["ο", "він", "-ος, -ας, -ης"], ["η", "вона", "-α, -η"], ["το", "воно", "-ο, -ι, -μα"]],after:["Приклади: ο καφές (він) · η μπύρα (вона) · το νερό (воно)", "Рід не збігається з українським і англійським: το παιδί — дитина (воно)."]},
-{id:"artpl",noArt:1,title:"Множина артиклів",when:w=>/^(οι|τα) /.test(w.g||""),lines:["У множині лише два артиклі:"],head:["Однина","Множина"],table:[["ο, η","οι"],["το","τα"]],after:["Приклади: οι εκπτώσεις — знижки · τα λεφτά — гроші"]},
+{id:"articles2",title:"Рід і артикль",when:w=>['ο','η','το'].includes(w.art),lines:["Артикль показує рід слова. Рід видно із закінчення:"],head:["Артикль", "Рід", "Закінчення"],table:[["ο", "він", "-ος, -ας, -ης"], ["η", "вона", "-α, -η"], ["το", "воно", "-ο, -ι, -μα"]],after:["Приклади:"],bul:["ο καφές — він", "η μπύρα — вона", "το νερό — воно"],after2:["Рід не збігається з українським і англійським: το παιδί — дитина (воно)."]},
+{id:"artpl",noArt:1,title:"Множина артиклів",when:w=>/^(οι|τα) /.test(w.g||""),lines:["У множині лише два артиклі:"],head:["Однина","Множина"],table:[["ο, η","οι"],["το","τα"]],after:["Приклади:"],bul:["οι εκπτώσεις — знижки", "τα λεφτά — гроші"]},
 {id:"n1",title:"Числа 1–10",when:w=>w.bare==='ένα',lines:["Корені знайомі:"],table:[["δύο", "дует"], ["τρία", "тріо"], ["πέντε", "пентагон"], ["δέκα", "декада"]],after:["7, 8, 9 мають дві форми — обидві правильні."]},
 {id:"n2",title:"Числа 11–19",when:w=>w.bare==='έντεκα',lines:["11 і 12 — окремі слова, далі δέκα + одиниця:"],table:[["11", "έντεκα"], ["12", "δώδεκα"], ["13", "δεκατρία"], ["15", "δεκαπέντε"]]},
 {id:"n3",title:"Десятки",when:w=>w.bare==='είκοσι',lines:["Десятки закінчуються на -ντα, складені — поруч:"],table:[["20", "είκοσι"], ["30", "τριάντα"], ["40", "σαράντα"], ["100", "εκατό"], ["25", "είκοσι πέντε"]]},
@@ -1267,6 +1270,8 @@ function ruleBody(r){ const d=el('div','rb');
   (r.ex||[]).forEach(([g,t])=>{ const x=el('div','rex'); x.append(el('div','rexg',g), el('div','rext',t)); d.append(x); });
   if(r.table.length){ const t=el('table','rtab'); if(r.head){ const tr=el('tr','rhead'); r.head.forEach(h=>tr.append(el('th',null,h))); t.append(tr); } r.table.forEach(row=>{ const tr=el('tr'); row.forEach(c=>tr.append(el('td',(A2G[c]&&!r.noArt?'g a-'+A2G[c]:((HAS_G.test(c) && !/[а-яіїєґ]/i.test(c))?'g':null)),c))); t.append(tr); }); d.append(t); }
   (r.after||[]).forEach(l=>d.append(gBold(el('p','rafter'),l)));
+  if(r.bul){ const ul=el('ul','rbul'); r.bul.forEach(l=>ul.append(gBold(el('li'),l))); d.append(ul); }
+  (r.after2||[]).forEach(l=>d.append(gBold(el('p','rafter'),l)));
   return d; }
 Object.assign(INS,{"λευκό":"Лейкоцити — «білі» клітини крові, той самий корінь. У меню вино λευκό, у розмові кажуть і άσπρο.","μαύρο":"Μαύρη Θάλασσα — Чорне море.","κίτρινο":"Від κίτρο — цитрон: жовтий, як цитрусова шкірка.","γαλάζιο":"Γαλανόλευκη — «блакитно-біла», так греки ласкаво називають свій прапор.","μακριά":"Той самий корінь, що в «макро-»: довгий, великий."});
 Object.assign(INS,{
@@ -1407,11 +1412,12 @@ function hlMean(w){ const d=el("div","mean"); const strip=x=>x.normalize("NFD").
     if(hit){ if(buf){ d.append(document.createTextNode(buf)); buf=""; } d.append(el("b","hl",m.slice(i,i+hit))); i+=hit; } else { buf+=m[i]; i++; } }
   if(buf) d.append(document.createTextNode(buf)); return d; }
 function bigWord(w){ return wordNode(w,"big"); }
+function tipOnce(k,n){ try{ const v=+(localStorage.getItem("lexeis-tip-"+k)||0); if(v>=n) return false; localStorage.setItem("lexeis-tip-"+k,v+1); return true; }catch(e){ return true; } }
 function insEl(w){
   if(!w.x && !w.xe) return null;
   const box=el("div","ins"); { const ol=oriLabel(w); if(ol) box.append(el("div","ori",ol)); }
   if(w.x) box.append(el("div",null,"💡 "+w.x));
-  if(w.xe) box.append(el("div","en","🇬🇧 "+w.xe));
+  if(w.xe && !w.x) box.append(el("div","en","🇬🇧 "+w.xe));
   return box;
 }
 const WORDS = RAW.map((r,i)=>{
@@ -1706,8 +1712,9 @@ function renderMission(){
 function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RULES.filter(r=>state.rules && state.rules[r.id]);
   open.forEach(r=>{ const d=el("details"); d.append(el("summary",null,r.title), ruleBody(r)); bx.append(d); });
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
-const APP_VER="1.0.5";
+const APP_VER="1.0.6";
 const CHANGELOG=[
+ {v:"1.0.6", d:"08.12.2026", t:["Кнопка звуку під словом, не накриває його","Менше тексту: коротка відповідь «✓», підказки — лише при помилці","Коротші підписи, групи слів не схожі на правила"]},
  {v:"1.0.5", d:"08.12.2026", t:["Правила про букви — підсумком після вивчення, окремо голосні й приголосні","Множина артиклів — окрема картка; дієслова й минулий час — з перекладом","Короткі правила — компактна картка без порожнечі"]},
  {v:"1.0.4", d:"08.12.2026", t:["Нова буква підсвічена в слові-прикладі","«Рід і артикль»: таблиця із закінченнями, приклади окремо"]},
  {v:"1.0.3", d:"08.12.2026", t:["Простіший старт: букви маленькими, коротші підказки","Правила — коротко й структуровано, не більше двох інфо-карток поспіль"]},
@@ -2326,7 +2333,7 @@ function renderStoryList(){ const bx=$("stList"); if(!bx) return; bx.replaceChil
 function renderDialog(c, w, box){
   const occ=DLG_OF[w.id]; if(c.dl==null) c.dl=Math.floor(Math.random()*occ.length);
   const [di,li]=occ[c.dl % occ.length]; const d=DIALOGS[di];
-  box.append(el("p","ask","Діалог · "+d.i+" "+d.t+": яка репліка пропущена?"));
+  box.append(el("p","ask","Діалог: яка репліка пропущена?"));
   const p=el("div","prompt dlg"); if(c.retry) p.append(el("span","badge","ще раз"));
   d.l.forEach((ln,k)=>{ const row=el("div","dl "+(ln[0]==="me"?"me":"s")); const who=el("div","who", ln[0]==="me"?"ви":"вам");
     const bub=el("div","bub"+(k===li?" gap":""));
@@ -2387,7 +2394,7 @@ function groupTable(g, ids){
 function fitAll(root){ root.querySelectorAll(".gg").forEach(e=>{ let sz=parseFloat(getComputedStyle(e).fontSize)||22,n=0; while(e.scrollWidth>e.clientWidth+1 && sz>14 && n<12){ sz-=1.5; e.style.fontSize=sz+"px"; n++; } }); }
 function renderFlip(c){
   const w=BY_ID[c.id]; const box=$("card"); box.replaceChildren();
-  box.append(el("p","ask","Згадайте грецькою, потім перевірте"));
+  box.append(el("p","ask","Згадайте грецькою"));
   const p=el("div","prompt"); if(c.retry) p.append(el("span","badge","ще раз"));
   const q=el("div","big ui",w.m); p.append(q);
   if(w.art) p.append(el("div","tr","з артиклем"));
@@ -2400,7 +2407,7 @@ function renderFlip(c){
   const rate=el("div","rate hidden");
   [["no","Не знав"],["mid","Майже"],["yes","Знав"]].forEach(([k,t])=>{ const b=el("button","rb-"+k,t); b.onclick=()=>{ rate.querySelectorAll("button").forEach(x=>x.disabled=true); if(k==="mid") gradeSoft(w.id); else grade(w.id, k==="yes", c); advance(); }; rate.append(b); });
   const rh=el("div","ratehint hidden","Оцінюйте чесно: від цього залежить, коли слово повернеться. «Майже» — не помилка, а повтор завтра.");
-  show.onclick=()=>{ haptic(10); p.classList.remove("turn"); void p.offsetWidth; p.classList.add("turn"); ans.classList.remove("hidden"); show.remove(); rate.classList.remove("hidden"); rh.classList.remove("hidden"); fit(g); speak(w.g); };
+  show.onclick=()=>{ haptic(10); p.classList.remove("turn"); void p.offsetWidth; p.classList.add("turn"); ans.classList.remove("hidden"); show.remove(); rate.classList.remove("hidden"); if(tipOnce("rate",3)) rh.classList.remove("hidden"); fit(g); speak(w.g); };
   box.append(show, rate, rh);
 }
 function gradeSoft(id){
@@ -2410,8 +2417,8 @@ function gradeSoft(id){
 }
 function renderGroupIntro(c){
   const g=G_BY[c.gid]; const box=$("card"); box.replaceChildren();
-  box.append(el("p","ask","📖 Нова група · прочитайте і запам’ятайте"));
-  const p=el("div","prompt grp info"); p.append(el("h3",null,g.title), groupTable(g,c.ids));
+  box.append(el("p","ask","Нова група слів"));
+  const p=el("div","prompt grp"); p.append(el("h3",null,g.title), groupTable(g,c.ids));
   if(g.hint) p.append(el("div","ghint","💡 "+g.hint));
   box.append(p); fitAll(p);
   const nx=el("button","next","Зрозуміло, далі"); nx.onclick=advance; box.append(nx);
@@ -2507,7 +2514,7 @@ function cmpGen(){
 }
 function renderCompose(c){
   const box=$("card"); box.replaceChildren(); const d=c.cmp;
-  box.append(el("p","ask","Нове речення · складіть грецькою"));
+  box.append(el("p","ask","Складіть речення"));
   const p=el("div","prompt"); const big=el("div","big ui",d.uk); const line=el("div","slots"); p.append(big,line); box.append(p);
   const toks=d.gr; let order=[...toks.map((t,i)=>({t,i})),{t:d.trap,i:-1}]; order=shuffle(order);
   const pool=el("div","pool"); const chosen=[]; const check=el("button","next","Перевірити"); check.disabled=true;
@@ -2762,12 +2769,12 @@ function renderCard(){
     box.append(el("p","ask",w.kind==="letter"?"Нова буква":"Нове слово"));
     const p=el("div","prompt");
     p.append(el("span","badge","нове"));
-    const say=el("button","say","🔊 Звук"); say.onclick=()=>speak(w.g); p.append(say);
+    const say=el("button","say st","🔊 Звук"); say.onclick=()=>speak(w.g);
     if(EMO[w.bare]) p.append(emoEl(w.bare,"emo-s"));
     const bigI=bigWord(w);
-    p.append(bigI, el("div",w.kind==="letter"?"tr lt":"tr",w.kind==="letter"?"«"+w.t+"»":w.t), (w.kind==="letter"?hlMean(w):el("div","mean",w.m))); if(w.cap) p.append(el("div","capn","велика: "+w.cap));
+    p.append(bigI, say, el("div",w.kind==="letter"?"tr lt":"tr",w.kind==="letter"?"«"+w.t+"»":w.t), (w.kind==="letter"?hlMean(w):el("div","mean",w.m))); if(w.cap) p.append(el("div","capn","велика: "+w.cap));
     { const ge=genderEl(w); if(ge) p.append(ge); }
-    if(w.kind!=="letter"){ p.append(readingEl(w), el("div","rdnote","Жовта рамка — наголос. Торкніться розбору — прочитає по буквах.")); }
+    if(w.kind!=="letter"){ p.append(readingEl(w)); if(tipOnce("rd",5)) p.append(el("div","rdnote","Жовта рамка — наголос. Торкніться розбору — прочитає по буквах.")); }
     { const ie=insEl(w); if(ie) p.append(ie); }
     box.append(p); fit(bigI);
     const nx=el("button","next","Зрозуміло, далі"); nx.onclick=advance; box.append(nx);
@@ -2810,15 +2817,15 @@ function renderCard(){
   if(c.type==="recognize"){ask="Що це означає?"; bigText=w.g; field="m";}
   else if(c.type==="recall"){ask="Як це грецькою?"; bigText=w.m; bigUi=true; field="g"; optClass=" g";}
   else if(c.type==="art"){ask="Який артикль?"; bigText=w.bare; field="art"; optClass=" g";}
-  else if(c.type==="pic"){ask="Що на картинці? Оберіть грецькою"; bigText=EMO[w.bare]; field="g"; optClass=" g";}
-  else if(c.type==="rev"){ask="Яка буква чи сполучення звучить так?"; bigText=w.t; bigUi=true; field="g"; optClass=" g";}
+  else if(c.type==="pic"){ask="Що на картинці?"; bigText=EMO[w.bare]; field="g"; optClass=" g";}
+  else if(c.type==="rev"){ask="Яка буква звучить так?"; bigText=w.t; bigUi=true; field="g"; optClass=" g";}
   else {ask="Як це читається?"; bigText=w.g; field="t";}
   box.append(el("p","ask",ask));
   const p=el("div","prompt");
   if(c.retry) p.append(el("span","badge","ще раз"));
-  if(!bigUi){const say=el("button","say","🔊 Звук"); say.onclick=()=>speak(w.g); p.append(say);}
   const bigEl=el("div","big"+(bigUi?" ui":"")+(c.type==="pic"?" emo":""),bigText); if(c.type==="pic" && SW[w.bare]) bigEl.replaceChildren(swEl(w.bare));
   p.append(bigEl);
+  if(!bigUi){const say=el("button","say st","🔊"); say.setAttribute("aria-label","Звук"); say.onclick=()=>speak(w.g); p.append(say);}
   if(c.type==="art") p.append(el("div","tr",w.m));
   box.append(p); fit(bigEl);
   let opts, correctVal = w[field], whyMap = {};
@@ -2858,11 +2865,17 @@ function feedback(ok, w, c, why){
   const fb=el("div","fb "+(ok?"ok":"bad"));
   fb.append(el("div","vd", ok?pick(YES):pick(c.type==="read"?NO:NO.filter(x=>!/Пастка/.test(x)))));
   if(!ok && why) fb.append(el("div","why",why));
-  if(["recall","rev","gap","build"].includes(c.type)) fb.append(el("div","g",w.g));
-  fb.append(el("div",null,(ok && (st(w.id)||{}).b>=3 && c.type!=="read") ? w.m : w.t+"  —  "+w.m));
-  if(c.type==="art"){ const ge=genderEl(w); if(ge) fb.append(ge); }
-  if(w.kind!=="letter" && (!ok || c.type==="read")) fb.append(readingEl(w));
-  { const ie=insEl(w); if(ie) fb.append(ie); }
+  if(ok){
+    if(["recall","rev","gap","build"].includes(c.type)) fb.append(el("div","g",w.g));
+    if(c.type==="read" && w.kind!=="letter") fb.append(el("div",null,w.m));
+    if(c.type==="art"){ const ge=genderEl(w); if(ge) fb.append(ge); }
+  } else {
+    if(["recall","rev","gap","build"].includes(c.type)) fb.append(el("div","g",w.g));
+    fb.append(el("div",null,w.t+"  —  "+w.m));
+    if(c.type==="art"){ const ge=genderEl(w); if(ge) fb.append(ge); }
+    if(w.kind!=="letter") fb.append(readingEl(w));
+    if(w.x){ const ib=el("div","ins"); ib.append(el("div",null,"💡 "+w.x)); fb.append(ib); }
+  }
   const box=$("card"); box.append(fb);
   if(c.type!=="recall") speak(w.g);
   const nx=el("button","next", ok?"Далі":"Зрозуміло, далі"); nx.onclick=advance; box.append(nx);
@@ -2936,7 +2949,7 @@ function voiceTopicM(bit){ for(const b of PATH){ const ws=WORDS.filter(w=>w.b===
 function vmark(id,bit){ state.vx=state.vx||{}; state.vx[id]=(state.vx[id]||0)|bit; touch(); }
 function renderListen(c){
   const w=BY_ID[c.id]; const box=$("card"); box.replaceChildren();
-  box.append(el("p","ask", c.type==="hear" ? "🎧 Що ви почули?" : "Що ви почули? · "+BLOCKS[w.b]));
+  box.append(el("p","ask","🎧 Що ви почули?"));
   const p=el("div","prompt lis");
   const play=el("button","playbig","🔊"); play.setAttribute("aria-label","Слухати ще раз"); play.onclick=()=>speak(w.g);
   const slow=el("button","slow","Повільніше"); slow.onclick=()=>speak(w.g,true);
@@ -2971,7 +2984,7 @@ function soundDistractors(w){
 function lsentItem(){ const d=cmpGen(); if(!d) return null; const others=[]; for(let k=0;k<12 && others.length<3;k++){ const e=cmpGen(); if(e && e.uk!==d.uk && !others.includes(e.uk)) others.push(e.uk); } return others.length>=2 ? {type:"lsent", cmp:d, opts:others} : null; }
 function renderLsent(c){
   const d=c.cmp, sent=d.gr.join(" "); const box=$("card"); box.replaceChildren();
-  box.append(el("p","ask","🎧 Речення на слух · що ви почули?"));
+  box.append(el("p","ask","🎧 Що ви почули?"));
   const p=el("div","prompt lis"); const play=el("button","playbig","🔊"); play.onclick=()=>speak(sent); const slow=el("button","slow","Повільніше"); slow.onclick=()=>speak(sent,true); p.append(play,slow); box.append(p);
   const opts=shuffle([d.uk,...c.opts]); const wrap=el("div","opts");
   const btns=opts.map(o=>{ const b=el("button","opt",o); b.onclick=()=>{ const ok=o===d.uk;
@@ -2984,7 +2997,7 @@ function renderLsent(c){
 function speakable(w){ return w.kind==="word" && w.b!==20 && st(w.id) && !/[…\/:0-9]/.test(w.bare) && w.bare.split(" ").length<=4 && !/кіпрськ/i.test(w.m) && !/ίντα|τζιαι/.test(w.bare); }
 function renderSpeak(c){
   const w=BY_ID[c.id]; const box=$("card"); box.replaceChildren();
-  box.append(el("p","ask","Скажіть грецькою · "+BLOCKS[w.b]+" · бета"));
+  box.append(el("p","ask","🎙 Скажіть грецькою"));
   const p=el("div","prompt lis spk");
   const big=el("div","big ui",w.m); p.append(big);
   if(EMO[w.bare]) p.prepend(emoEl(w.bare,"emo-s"));
