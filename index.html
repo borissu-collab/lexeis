@@ -1715,8 +1715,9 @@ function renderMission(){
 function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RULES.filter(r=>state.rules && state.rules[r.id]);
   open.forEach(r=>{ const d=el("details"); d.append(el("summary",null,r.title), ruleBody(r)); bx.append(d); });
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
-const APP_VER="1.0.6";
+const APP_VER="1.0.7";
 const CHANGELOG=[
+ {v:"1.0.7", d:"08.12.2026", t:["Після помилки — переклад і розбір по буквах, без зайвої транскрипції"]},
  {v:"1.0.6", d:"08.12.2026", t:["Кнопка звуку під словом, не накриває його","Довгі підказки скорочено до одного рядка","Менше тексту: коротка відповідь «✓», підказки — лише при помилці","Коротші підписи, групи слів не схожі на правила"]},
  {v:"1.0.5", d:"08.12.2026", t:["Правила про букви — підсумком після вивчення, окремо голосні й приголосні","Множина артиклів — окрема картка; дієслова й минулий час — з перекладом","Короткі правила — компактна картка без порожнечі"]},
  {v:"1.0.4", d:"08.12.2026", t:["Нова буква підсвічена в слові-прикладі","«Рід і артикль»: таблиця із закінченнями, приклади окремо"]},
@@ -2874,7 +2875,7 @@ function feedback(ok, w, c, why){
     if(c.type==="art"){ const ge=genderEl(w); if(ge) fb.append(ge); }
   } else {
     if(["recall","rev","gap","build"].includes(c.type)) fb.append(el("div","g",w.g));
-    fb.append(el("div",null,w.t+"  —  "+w.m));
+    fb.append(el("div",null, w.kind==="letter" ? w.t+"  —  "+w.m : w.m));
     if(c.type==="art"){ const ge=genderEl(w); if(ge) fb.append(ge); }
     if(w.kind!=="letter") fb.append(readingEl(w));
     if(w.x){ const ib=el("div","ins"); ib.append(el("div",null,"💡 "+w.x)); fb.append(ib); }
