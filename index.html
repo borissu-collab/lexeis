@@ -1446,7 +1446,7 @@ const WORDS = RAW.map((r,i)=>{
   const tr = T_FIX[r[0]] || r[1];
   return {id:"w"+i, bare:r[0], art, x: INS[r[0]]||null, xe: EN[r[0]]||null, g: art? art+" "+r[0] : r[0], t: art? ART_T[art]+" "+tr : tr, m:r[2], b: (B_OVR[r[0]]!==undefined) ? B_OVR[r[0]] : (i<160 ? Math.floor(i/20) : r[3]), o: (ORD.indexOf(r[0])>=0 ? ORD.indexOf(r[0]) : 1000+i), kind: (i>=160 && i<=190) ? "letter" : "word"};
 });
-{ const HIDE=new Set(["πεινάς;","νυστάζεις;","έλα εδώ","μπάλα","παιχνίδι","πάνα","καφενείο","σκέτο","μέτριο","γλυκό","Μέτριο, παρακαλώ.","Γλυκό, μέτριο ή σκέτο;"]); for(let i=WORDS.length-1;i>=0;i--) if(HIDE.has(WORDS[i].bare)) WORDS.splice(i,1); }
+{ const HIDE=new Set(["πεινάς;","νυστάζεις;","έλα εδώ","μπάλα","παιχνίδι","πάνα","καφενείο","σκέτο","μέτριο","γλυκό","Μέτριο, παρακαλώ.","Γλυκό, μέτριο ή σκέτο;","λευκό","γαλάζιο","γκρι","ροζ","Το κρασί είναι κόκκινο.","Η γάτα είναι εδώ.","Είμαι εδώ δύο μήνες.","Είναι πολύ νόστιμο"]); for(let i=WORDS.length-1;i>=0;i--) if(HIDE.has(WORDS[i].bare)) WORDS.splice(i,1); }
 var SYN=null;
 function synBase(x){ return x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ς/g,"σ").replace(/[^\u0370-\u03ff]/g,""); }
 /* Inside a word ντ/μπ sound «нд/мб», but in quick speech the н/м almost disappears: show it as (н)/(м). */
@@ -1742,8 +1742,9 @@ function renderMission(){
 function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RULES.filter(r=>state.rules && state.rules[r.id]);
   open.forEach(r=>{ const d=el("details"); d.append(el("summary",null,r.title), ruleBody(r)); bx.append(d); });
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
-const APP_VER="1.2.2";
+const APP_VER="1.2.3";
 const CHANGELOG=[
+ {v:"1.2.3", d:"11.12.2026", t:["Прибрано 8 малокорисних карток: зайві кольори й дублі речень"]},
  {v:"1.2.2", d:"10.12.2026", t:["Прибрано «солодкість кави» (σκέτο / μέτριο / γλυκό)","Без інтернету картки на слух не показуються","Виправлено: у «Протилежностях» замість μαύρο був квадрат"]},
  {v:"1.2.1", d:"08.12.2026", t:["Природніші переклади: «скільки вас?», «що будете пити?», «пляшку води», «три келихи вина» та ін."]},
  {v:"1.2", d:"08.12.2026", t:["Кава по-кіпрськи: фрéдо еспресо, капучино, кіпрська кава","Кіпрські страви: халумі, сувлакі, мезе","Нові речення для кав’ярні"]},
