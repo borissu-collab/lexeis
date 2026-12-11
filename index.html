@@ -500,6 +500,12 @@ body:not(.has-tts) .say{display:none}
 .st-done{margin:16px 0 8px;text-align:center}
 .st-res{font-size:20px;font-weight:700;margin-bottom:10px}
 #storyCta{margin:0 0 14px}
+#plCta{margin:0 0 12px;background:var(--surface);border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:center}
+#plCta.hidden{display:none}
+#plCta .t{flex:1;font-size:14px;line-height:1.4}#plCta .t b{display:block;font-size:15px;margin-bottom:2px}
+#plCta button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;background:var(--sea);color:#fff;white-space:nowrap}
+#plCta .x3{background:none;color:var(--muted);padding:6px;font-size:18px}
+.plsum{text-align:center;padding:24px 8px}.plsum .n{font-size:44px;font-weight:800}.plsum p{margin:6px 0;font-size:16px;line-height:1.5}
 .st-cta{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--surface);border:2px solid var(--sea);border-radius:20px;padding:14px 16px;color:var(--ink);font:inherit;cursor:pointer}
 .st-cta .st-ci{font-size:30px;line-height:1}
 .st-cta span:nth-child(2){flex:1;display:grid}
@@ -650,6 +656,7 @@ body:not(.has-tts) .say{display:none}
     <div class="gt3">Поки не натиснете, сесії будуть тільки з повторенням.</div>
   </article>
   <article class="prof hidden" id="profFirst"></article>
+  <div class="hidden" id="plCta"></div>
   <button class="start" id="startBtn"><span><strong id="startTitle">Почати сесію</strong><small id="startSub"></small></span><span class="go" aria-hidden="true"></span></button>
   <button class="hero" id="pathLine" aria-label="Прогрес">
     <div class="top">
@@ -694,6 +701,11 @@ body:not(.has-tts) .say{display:none}
   <div class="profrow" id="profRow"></div>
   <label class="setting"><input type="checkbox" id="typeMode"><span>Відповідати набором грецькою<small>Для карток «Заповніть пропуск». Потрібна грецька клавіатура на телефоні. Вимкнено — відповіді кнопками.</small></span></label>
   <button class="reset hidden" id="micReset">Мікрофон запрацював? Увімкнути картки на мовлення</button>
+  <div class="pcode">
+    <p class="pc-h">Перевірка рівня</p>
+    <p class="note">Вже вчили грецьку (Duolingo, курси)? Знайомі топіки зарахуються, і ви почнете з першого незнайомого.</p>
+    <button class="ghost" id="plMore">Пройти перевірку</button>
+  </div>
   <div class="pcode">
     <p class="pc-h">Код прогресу</p>
     <p class="note">Щоб перенести прогрес на інший телефон чи браузер.</p>
@@ -1512,6 +1524,7 @@ function normalize(d){const s=freshState(); if(!d||typeof d!=="object") return s
   s.typeMode = !!d.typeMode;
   s.gates = (d.gates && typeof d.gates==="object") ? d.gates : {};
   s.sv = typeof d.sv==="string" ? d.sv : null;
+  s.pl = d.pl ? 1 : 0;
   s.stories = (d.stories && typeof d.stories==="object") ? d.stories : {};
   s.vx = (d.vx && typeof d.vx==="object") ? d.vx : {};
   s.vmode = (d.vmode && typeof d.vmode==="object") ? {l:!!d.vmode.l, s:!!d.vmode.s} : null;
@@ -1742,8 +1755,9 @@ function renderMission(){
 function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RULES.filter(r=>state.rules && state.rules[r.id]);
   open.forEach(r=>{ const d=el("details"); d.append(el("summary",null,r.title), ruleBody(r)); bx.append(d); });
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
-const APP_VER="1.2.3";
+const APP_VER="1.3";
 const CHANGELOG=[
+ {v:"1.3", d:"11.12.2026", t:["Перевірка рівня: по 7 слів з топіку, знайомі топіки зараховуються (на головній і в «Більше»)"]},
  {v:"1.2.3", d:"11.12.2026", t:["Прибрано 8 малокорисних карток: зайві кольори й дублі речень"]},
  {v:"1.2.2", d:"10.12.2026", t:["Прибрано «солодкість кави» (σκέτο / μέτριο / γλυκό)","Без інтернету картки на слух не показуються","Виправлено: у «Протилежностях» замість μαύρο був квадрат"]},
  {v:"1.2.1", d:"08.12.2026", t:["Природніші переклади: «скільки вас?», «що будете пити?», «пляшку води», «три келихи вина» та ін."]},
@@ -1773,7 +1787,7 @@ function renderVersion(){
   const x=el("button","x2","✕"); x.setAttribute("aria-label","Закрити"); x.onclick=()=>{ state.sv=APP_VER; touch(); box.classList.add("hidden"); }; box.append(x); box.classList.remove("hidden");
 }
 function renderHome(){
-  applyProfile(); renderProf(); renderAwards(); renderVersion();
+  applyProfile(); renderProf(); renderAwards(); renderVersion(); renderPlCta();
   const kn = WORDS.filter(w=>known(w.id)).length;
   { const since=addDays(today(),-6); const h7=state.hist.filter(h=>h.d>=since); const n=h7.reduce((a,h)=>a+(h.n||0),0), c=h7.reduce((a,h)=>a+(h.c||0),0);
     $("accLine").textContent = n ? "Точність відповідей за 7 днів: "+Math.round(c/n*100)+"%. Оптимально 80–85%: так слова не надто легкі й не надто важкі." : ""; }
@@ -2570,6 +2584,35 @@ function renderCompose(c){
     const say=el("button","say inl","🔊 Послухати"); say.onclick=()=>speak(sent); fb.append(say); speak(sent);
     box.append(fb); const nx=el("button","next","Далі"); nx.onclick=advance; box.append(nx); fb.scrollIntoView({behavior:"smooth",block:"nearest"}); };
 }
+
+/* Placement check: 7 words per topic, 6 of 7 right = topic counted (words go to stage 3 and come back as reviews). Stops at the first topic that is not known. */
+const PL_N=7, PL_OK=6;
+function renderPlCta(){ const c=$("plCta"); if(!c) return; const kn=WORDS.filter(w=>known(w.id)).length;
+  if(state.pl || kn>=80){ c.classList.add("hidden"); return; }
+  c.replaceChildren(); const t=el("div","t"); t.append(el("b",null,"Вже вчили грецьку?"), document.createTextNode("Перевірка: знайомі топіки зарахуються.")); const go=el("button",null,"Перевірити"); go.onclick=startPlacement;
+  const x=el("button","x3","✕"); x.setAttribute("aria-label","Сховати"); x.onclick=()=>{ state.pl=1; touch(); c.classList.add("hidden"); };
+  c.append(t,go,x); c.classList.remove("hidden"); }
+function plQueue(){ const b=PATH[S.place.ti]; const ws=shuffle(WORDS.filter(w=>w.b===b)).slice(0,PL_N); S.queue=ws.map(w=>({type:"place",id:w.id})); S.i=0; S.maxp=0; S.place.ok=0; }
+function startPlacement(){ clearSess(); S={place:{ti:0,ok:0,done:0,words:0}, queue:[], i:0, intro:new Set(), tested:new Set(), correct:0, total:0, missed:new Map(), retried:new Set()};
+  plQueue(); show("session"); renderCard(); }
+function plMarkTopic(b){ const t=today(); WORDS.filter(w=>w.b===b).forEach(w=>{ const x=state.words[w.id]; if(!x || x.b<KNOWN){ state.words[w.id]={b:KNOWN, d:addDays(t,2+Math.floor(Math.random()*12)), c:(x?x.c:0)+1, w:x?x.w:0, f:(x&&x.f)||addDays(t,-1)}; } }); // f in the past: placed words do not use up today's new-word quota
+  RULES.forEach(r=>{ if(!state.rules[r.id] && WORDS.some(w=>w.b===b && r.when(w))) state.rules[r.id]=1; }); S.place.done++; S.place.words+=WORDS.filter(w=>w.b===b).length; touch(); }
+function renderPlace(c){ const w=BY_ID[c.id]; const box=$("card"); box.replaceChildren(); const b=PATH[S.place.ti];
+  box.append(el("p","ask","Перевірка · "+BLOCKS[b]));
+  const p=el("div","prompt"); p.append(el("div","big",w.g)); box.append(p);
+  const field=w.kind==="letter"?"t":"m"; const right=w[field]; const opts=shuffle([right,...distractors(w,field)]); const wrap=el("div","opts");
+  const done=ok=>{ if(ok) S.place.ok++; setTimeout(()=>{ S.i++; if(S.i<S.queue.length) return renderCard();
+      if(S.place.ok>=PL_OK){ plMarkTopic(b); S.place.ti++; if(S.place.ti<PATH.length){ plQueue(); renderCard(); const a=box.querySelector(".ask"); if(a) a.textContent="✓ «"+BLOCKS[b]+"» зараховано · далі: "+BLOCKS[PATH[S.place.ti]]; return; } }
+      finishPlacement(); }, ok?450:900); };
+  const btns=opts.map(o=>{ const bt=el("button","opt",o); bt.onclick=()=>{ btns.forEach(x=>{ x.disabled=true; if(x.textContent===right) x.classList.add("ok"); }); if(o!==right) bt.classList.add("bad"); haptic(o===right?12:[30]); done(o===right); }; wrap.append(bt); return bt; });
+  const idk=el("button","skipbtn","Не знаю"); idk.onclick=()=>{ btns.forEach(x=>x.disabled=true); idk.disabled=true; done(false); };
+  box.append(wrap, idk); }
+function finishPlacement(){ const P=S.place; state.pl=1; touch(); const box=$("card"); box.replaceChildren(); $("prog").style.width="100%"; $("num").textContent="";
+  const d=el("div","plsum");
+  if(P.done){ d.append(el("div","n",P.done), el("p",null,plUk(P.done,"топік зараховано","топіки зараховано","топіків зараховано")+" · "+P.words+" "+plUk(P.words,"слово","слова","слів")),
+      el("p",null,"Ці слова повертатимуться як повторення протягом двох тижнів."), el("p",null, P.ti<PATH.length ? "Починаєте з: «"+BLOCKS[PATH[P.ti]]+"»." : "Ви знаєте всю програму!")); }
+  else d.append(el("p",null,"Почнімо з самого початку — так буде надійніше."));
+  const go=el("button","next","Почати навчання"); go.onclick=()=>{ S=null; show("home"); renderHome(); }; box.append(d, go); }
 function renderOrder(c){
   const o=ORDERS.find(x=>x.id===c.oid); if(!c.ids) c.ids=orderPick(o); if(!c.ids){ advance(); return; }
   const ids=c.ids; const box=$("card"); box.replaceChildren();
@@ -2794,6 +2837,7 @@ function renderCard(){
   S.maxp=Math.max(S.maxp||0, S.i/totalLen);
   $("prog").style.width = Math.round(S.maxp*100)+"%";
   const left=totalLen-S.i; $("num").textContent = left<=1 ? "остання" : "ще "+left;
+  if(c.type==="place"){ renderPlace(c); return; }
   if(c.type==="listen"){ if(!audioOK()){ advance(); return; } renderListen(c); return; }
   if(c.type==="lsent"){ if(!audioOK()){ advance(); return; } renderLsent(c); return; }
   if(c.type==="hear"){ if(!audioOK() || S.quiet){ c.type="recognize"; } else { renderListen(c); return; } }
@@ -2952,7 +2996,7 @@ function advance(){
 }
 // An unfinished session is kept until midnight: closing the app mid-session (child asleep, call…) loses nothing.
 const SESS_KEY="lexeis-sess";
-function saveSess(){ if(!S || S.listen) return; try{ localStorage.setItem(SESS_KEY, JSON.stringify({d:today(), queue:S.queue, i:S.i, correct:S.correct, total:S.total, missed:[...S.missed], retried:[...S.retried], tested:[...S.tested], intro:[...(S.intro||[])], quiet:!!S.quiet})); }catch(e){} }
+function saveSess(){ if(!S || S.listen || S.place) return; try{ localStorage.setItem(SESS_KEY, JSON.stringify({d:today(), queue:S.queue, i:S.i, correct:S.correct, total:S.total, missed:[...S.missed], retried:[...S.retried], tested:[...S.tested], intro:[...(S.intro||[])], quiet:!!S.quiet})); }catch(e){} }
 function clearSess(){ try{ localStorage.removeItem(SESS_KEY); }catch(e){} }
 function loadSess(){ try{ const x=JSON.parse(localStorage.getItem(SESS_KEY)||"null"); if(!x || x.d!==today() || !Array.isArray(x.queue) || x.i>=x.queue.length || x.queue.some(c=>c.id && !BY_ID[c.id])) return null; return x; }catch(e){ return null; } }
 function resumeSess(){ const x=loadSess(); if(!x) return startSession();
@@ -3236,7 +3280,7 @@ function renderAbc(){
 $("abcBtn").onclick=()=>{ renderAbc(); show("abc"); };
 $("abcBack").onclick=()=>{ show("home"); renderHome(); };
 // ✕ = pause: the session waits on the home screen as «Продовжити сесію» (same as leaving the app).
-$("quitBtn").onclick=()=>{ if(S && S.listen){ if(S.total>0||S.ln>0) finish(); else {show("home"); renderHome();} return; }
+$("quitBtn").onclick=()=>{ if(S && S.place){ finishPlacement(); return; } if(S && S.listen){ if(S.total>0||S.ln>0) finish(); else {show("home"); renderHome();} return; }
   try{ speechSynthesis.cancel(); }catch(e){} if(S) saveSess(); show("home"); renderHome(); };
 $("stBack").onclick=closeStory;
 // LX2 = compressed (≈5× shorter, fits one message). LX1 codes still load.
@@ -3270,6 +3314,7 @@ let pcReady=null; $("more").addEventListener("toggle",()=>{ pcReady=null; if($("
 $("pcCopy").onclick=async()=>{ const code=pcReady || await pcEncode(); const ta=$("pcText"); ta.value=code; ta.classList.remove("hidden"); $("pcApply").classList.add("hidden"); ta.readOnly=true;
   let ok=false; try{ await navigator.clipboard.writeText(code); ok=true; }catch(e){} if(!ok){ ta.focus(); ta.select(); try{ ok=document.execCommand("copy"); }catch(e){} }
   $("pcMsg").textContent = ok ? "Скопійовано. Збережіть у нотатках або надішліть собі." : "Виділіть код вище й скопіюйте вручну."; };
+$("plMore").onclick=()=>{ $("more").open=false; startPlacement(); };
 $("pcLoad").onclick=()=>{ const ta=$("pcText"); ta.readOnly=false; ta.value=""; ta.placeholder="Вставте код, що починається з LX"; ta.classList.remove("hidden"); $("pcApply").classList.remove("hidden"); $("pcMsg").textContent=""; ta.focus(); };
 $("pcApply").onclick=async()=>{ let d; try{ d=await pcDecode($("pcText").value); }catch(e){ $("pcMsg").textContent="Код не розпізнано. Перевірте, що скопіювали його повністю."; return; }
   const b=$("pcApply"); if(!b.dataset.sure){ b.dataset.sure="1"; b.textContent="Так, замінити поточний прогрес"; $("pcMsg").textContent="У коді: "+Object.keys(d.words).length+" слів. Поточний прогрес на цьому пристрої буде замінено."; return; }
