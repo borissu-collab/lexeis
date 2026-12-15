@@ -1755,8 +1755,9 @@ function renderMission(){
 function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RULES.filter(r=>state.rules && state.rules[r.id]);
   open.forEach(r=>{ const d=el("details"); d.append(el("summary",null,r.title), ruleBody(r)); bx.append(d); });
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
-const APP_VER="1.3";
+const APP_VER="1.3.1";
 const CHANGELOG=[
+ {v:"1.3.1", d:"15.12.2026", t:["Виправлено: μπλε знову і знову показувалось як нове слово"]},
  {v:"1.3", d:"11.12.2026", t:["Перевірка рівня: по 7 слів з топіку, знайомі топіки зараховуються (на головній і в «Більше»)"]},
  {v:"1.2.3", d:"11.12.2026", t:["Прибрано 8 малокорисних карток: зайві кольори й дублі речень"]},
  {v:"1.2.2", d:"10.12.2026", t:["Прибрано «солодкість кави» (σκέτο / μέτριο / γλυκό)","Без інтернету картки на слух не показуються","Виправлено: у «Протилежностях» замість μαύρο був квадрат"]},
@@ -2438,7 +2439,10 @@ const GROUPS = [{id:"n1",title:"Числа 1–5",keys:["ένα", "δύο", "τ�
 {id:"days1",title:"Будні: рахуємо від неділі",keys:["Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη"],hint:"Δευτέρα — «другий» день, Τρίτη — «третій», Τετάρτη — «четвертий», Πέμπτη — «п’ятий». Як δύο, τρία, τέσσερα, πέντε.",labels:{}},
 {id:"days2",title:"Кінець тижня",keys:["Παρασκευή","Σάββατο","Κυριακή"],hint:"Παρασκευή — «приготування», Σάββατο — субота, Κυριακή — «Господній день».",labels:{}},
 {id:"you",title:"тобі чи вам",keys:["γεια σου","γεια σας"],hint:"σου — тобі (на «ти»), σας — вам (ввічливо або кільком).",labels:{}}];
-const W_GRP={}; GROUPS.forEach(g=>{ g.ids=g.keys.map(k=>{ const w=WORDS.find(x=>x.bare===k && x.kind==="word"); return w&&w.id; }).filter(Boolean); g.ids.forEach(id=>{ if(!W_GRP[id]) W_GRP[id]=g.id; }); });
+const W_GRP={}; GROUPS.forEach(g=>{ g.ids=g.keys.map(k=>{ const w=WORDS.find(x=>x.bare===k && x.kind==="word"); return w&&w.id; }).filter(Boolean);
+  // A group shrunk by hidden words (fewer than 3 left) is dissolved: its words are introduced one by one.
+  // Otherwise a 1-word group never gets a match card, the word is never graded and keeps coming back as "new".
+  if(g.ids.length<3) return; g.ids.forEach(id=>{ if(!W_GRP[id]) W_GRP[id]=g.id; }); });
 const G_BY=Object.fromEntries(GROUPS.map(g=>[g.id,g]));
 function gLabel(g,w){ return g.labels[w.bare] || w.m; }
 function matchIds(g){ return g.ids.filter(id=>st(id) || (S && S.intro && S.intro.has(id))); }
