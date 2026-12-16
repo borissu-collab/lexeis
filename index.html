@@ -1485,6 +1485,7 @@ const INTERVAL = [0,1,2,4,7,14,30,60,120];
 const MASTER = 5; // 14+ days: production formats only
 const KNOWN = 4;
 const SESSION = 20;
+const SENT_SHARE = 0.3; // target share of sentence cards in a session
 const DAILY_NEW = 6;
 const LS_KEY = "lexeis-greek-v1";
 
@@ -1755,8 +1756,9 @@ function renderMission(){
 function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RULES.filter(r=>state.rules && state.rules[r.id]);
   open.forEach(r=>{ const d=el("details"); d.append(el("summary",null,r.title), ruleBody(r)); bx.append(d); });
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
-const APP_VER="1.3.1";
+const APP_VER="1.4";
 const CHANGELOG=[
+ {v:"1.4", d:"16.12.2026", t:["Більше речень: ~30% карток — скласти речення з плиток (як у Duolingo), з перших тижнів","Нові речення: замовлення, ціни, привітання, «у мене є…», «я п’ю / їм…»","Сесія не довша: речення замінюють частину повторень слів і зараховуються як їхнє повторення"]},
  {v:"1.3.1", d:"15.12.2026", t:["Виправлено: μπλε знову і знову показувалось як нове слово"]},
  {v:"1.3", d:"11.12.2026", t:["Перевірка рівня: по 7 слів з топіку, знайомі топіки зараховуються (на головній і в «Більше»)"]},
  {v:"1.2.3", d:"11.12.2026", t:["Прибрано 8 малокорисних карток: зайві кольори й дублі речень"]},
@@ -2407,6 +2409,8 @@ function typeFor(id){
   if(BY_ID[id].kind==="letter") return b<=1 ? "read" : (Math.random()<.5 ? "read" : "rev");
   const wx=BY_ID[id]; const canHear = audioOK() && hearW(wx) && !!st(id);
   if(b===0) return "recognize";
+  if(b>=1 && canBuild(wx) && Math.random()<.45) return "build";
+  if(b>=2 && gapInfo(wx) && Math.random()<.3) return "gap";
   if(b===1){ const r=Math.random(); if(canHear && r<.2) return "hear"; if(r<.32) return "recall"; return "recognize"; } const extra=[]; if(gapInfo(wx)) extra.push("gap"); if(canBuild(wx)) extra.push("build");
   const isArt=["ο","η","το"].includes(wx.art);
   if(b===2){ const r=Math.random(); if(DLG_OF[id] && r<.3) return "dlg"; if(EMO[wx.bare] && r<.25) return "pic"; if(isArt && r<.42) return "art"; if(r<.5) return "recall"; if(r<.62) return "flip"; if(extra.length && r<.85) return extra[Math.floor(Math.random()*extra.length)]; if(canHear && r<.95) return "hear"; return "read"; }
@@ -2543,6 +2547,11 @@ function orderPick(o){ const all=o.keys.map(k=>WORDS.find(w=>w.bare===k && w.kin
 const CMP_PLACE=["φαρμακείο","τουαλέτα","στάση","παραλία","τράπεζα","λιμάνι","ταμείο","είσοδος","έξοδος","φούρνος","μαγαζί","κλειδί","κουζίνα","ταξί","λεωφορείο","αεροδρόμιο","πόρτα","θάλασσα","γιατρός","νοσοκομείο","εστιατόριο","σχολείο","σούπερ μάρκετ"];
 const CMP_FOOD=["νερό","κρασί","ψωμί","τυρί","ψάρι","κρέας","κοτόπουλο","γάλα","τσάι","μήλο","πορτοκάλι"];
 const GEN={"ο":"чоловічого","η":"жіночого","το":"середнього"};
+// value = accusative form (only where it differs); key = word.bare
+const CMP_ORD={"νερό":0,"κρασί":0,"μπύρα":0,"τσάι":0,"σαλάτα":0,"σουβλάκι":0,"χαλλούμι":0,"καφές":"καφέ","χυμός":"χυμό","μεζές":"μεζέ","καπουτσίνο":"καπουτσίνο","φρέντο εσπρέσο":"φρέντο εσπρέσο","φρέντο καπουτσίνο":"φρέντο καπουτσίνο","κυπριακός καφές":"κυπριακό καφέ"};
+const CMP_HAVE={"παιδί":0,"γάτα":0,"σκύλος":"σκύλο","φίλος":"φίλο","φίλη":0};
+const CMP_DRINK={"νερό":0,"καφές":"καφέ","κρασί":0,"μπύρα":0,"τσάι":0,"χυμός":"χυμό","γάλα":0};
+const CMP_EAT={"ψωμί":0,"τυρί":0,"ψάρι":0,"κρέας":0,"κοτόπουλο":0,"σαλάτα":0,"σουβλάκι":0,"χαλλούμι":0};
 function progDay(){ const fs=Object.values(state.words).map(x=>x.f).filter(Boolean).sort(); if(!fs.length) return 0; return Math.round((new Date(today())-new Date(fs[0]))/864e5); }
 function cmpW(bare){ return WORDS.find(w=>w.bare===bare); }
 function cmpKnown(w){ const x=w && st(w.id); return !!(x && x.b>=2); }
@@ -2556,7 +2565,8 @@ function cmpGen(){
   if(cmpKnown(pou)){ const ns=pickK(CMP_PLACE).filter(w=>GEN[w.art]); if(ns.length) T.push(()=>{ const n=ns[0]; const tr=shuffle(["ο","η","το"].filter(a=>a!==n.art))[0];
     return {uk:"Де "+ukCore(n)+"?", gr:["Πού","είναι",n.art,...(n.bare+";").split(" ")], trap:tr, why:n.bare+" — "+GEN[n.art]+" роду, тому «"+n.art+"»."}; }); }
   const food=pickK(CMP_FOOD).filter(w=>w.art==="το");
-  if(kn("ένα") && kn("και") && kn("παρακαλώ") && food.length>=2) T.push(()=>{ const [a,b]=food;
+  const food2=food.filter(w=>w.bare in CMP_ORD);
+  if(kn("ένα") && kn("και") && kn("παρακαλώ") && food2.length>=2) T.push(()=>{ const [a,b]=food2;
     return {uk:"Замовте: "+ukCore(a)+" і "+ukCore(b)+", будь ласка", gr:["Ένα",a.bare,"και","ένα",b.bare+",","παρακαλώ."], trap:"μία", why:"Обидва слова середнього роду (το), тому «ένα», а не «μία»."}; });
   const ex=WORDS.find(w=>w.bare==="Έχετε…;");
   if(cmpKnown(ex) && food.length){ const tr=kn("έχεις")?"Έχεις":"Έχω"; T.push(()=>{ const n=food[0];
@@ -2569,8 +2579,42 @@ function cmpGen(){
   if(kn("δεν") && vs.length){ T.push(()=>{ const v=shuffle(vs)[0]; const sib=WORDS.filter(x=>x.b===6 && x!==v && cmpKnown(x) && x.bare.slice(0,3)===v.bare.slice(0,3));
     const useSib=sib.length && Math.random()<0.5; const tr=useSib ? shuffle(sib)[0].bare : "όχι";
     return {uk:capG(v.m.replace(/^(\S+) /,"$1 не ")), gr:["Δεν",v.bare+"."], trap:tr, why: useSib ? "«"+v.m.split(" ")[0]+"» → "+v.bare+"." : "Перед дієсловом — δεν. όχι — це окреме «ні»."}; }); }
+  // Early templates (from the first days): ordering, prices, greetings, polite phrases
+  const ordL=Object.keys(CMP_ORD).map(cmpW).filter(cmpKnown).filter(w=>GEN[w.art]);
+  if(kn("παρακαλώ") && ordL.length) T.push(()=>{ const n=shuffle(ordL)[0]; const A={"ο":"Έναν","η":"Μία","το":"Ένα"}; const a=A[n.art]; const acc=(CMP_ORD[n.bare]||n.bare).split(" ");
+    acc[acc.length-1]+=","; const tr=shuffle(Object.values(A).filter(x=>x!==a))[0];
+    return {uk:"Замовте: "+ukCore(n)+", будь ласка", gr:[a,...acc,"παρακαλώ."], trap:tr, why:n.bare+" — "+GEN[n.art]+" роду, тому «"+a.toLowerCase()+"»"+(n.art==="ο" && CMP_ORD[n.bare]!==n.bare?" (і "+n.bare+" → "+CMP_ORD[n.bare]+")":"")+"."}; });
+  const priceL=Object.keys(CMP_ORD).map(cmpW).filter(cmpKnown).filter(w=>GEN[w.art]);
+  if(kn("πόσο κάνει;") && priceL.length) T.push(()=>{ const n=shuffle(priceL)[0]; const tr=shuffle(["ο","η","το"].filter(a=>a!==n.art))[0];
+    return {uk:"Скільки коштує "+ukCore(n)+"?", gr:["Πόσο","κάνει",n.art,...(n.bare+";").split(" ")], trap:tr, why:n.bare+" — "+GEN[n.art]+" роду, тому «"+n.art+"»."}; });
+  if(kn("γεια σας") && kn("Τι κάνετε;")) T.push(()=>({uk:"Добрий день! Як ваші справи?", gr:["Γεια","σας!","Τι","κάνετε;"], trap:"κάνεις;", why:"До «ви» — γεια σας і τι κάνετε; κάνεις — до «ти»."}));
+  if(kn("γεια σου") && kn("Τι κάνεις;")) T.push(()=>({uk:"Привіт! Як справи? (до друга)", gr:["Γεια","σου!","Τι","κάνεις;"], trap:"σας!", why:"До друга — на «ти»: γεια σου і τι κάνεις;"}));
+  if(kn("συγγνώμη") && kn("μιλάτε αγγλικά;")) T.push(()=>({uk:"Вибачте, ви говорите англійською?", gr:["Συγγνώμη,","μιλάτε","αγγλικά;"], trap:"ευχαριστώ,", why:"συγγνώμη — вибачте; ευχαριστώ — дякую."}));
+  if(kn("δεν καταλαβαίνω") && kn("συγγνώμη")) T.push(()=>({uk:"Вибачте, я не розумію", gr:["Συγγνώμη,","δεν","καταλαβαίνω."], trap:"όχι", why:"Перед дієсловом — δεν. όχι — це окреме «ні»."}));
+  if(kn("ευχαριστώ") && kn("πολύ")) T.push(()=>({uk:"Дуже дякую!", gr:["Ευχαριστώ","πολύ!"], trap:"παρακαλώ", why:"ευχαριστώ — дякую; παρακαλώ — будь ласка."}));
+  // «У мене є дитина», «У тебе є кішка?»
+  const EX={"έχω":"У мене є","έχεις":"У тебе є","έχουμε":"У нас є","έχετε":"У вас є"}; const exs=Object.keys(EX).map(cmpW).filter(cmpKnown);
+  const haveL=Object.keys(CMP_HAVE).map(cmpW).filter(cmpKnown);
+  if(exs.length>=2 && haveL.length) T.push(()=>{ const [P,Q]=shuffle(exs); const n=shuffle(haveL)[0]; const q=/ει?ς$|ετε$/.test(P.bare);
+    const A={"ο":"έναν","η":"μία","το":"ένα"}; const obj=(CMP_HAVE[n.bare]||n.bare);
+    const gr=q ? [capG(P.bare), obj+";"] : [capG(P.bare), A[n.art], obj+"."];
+    return {uk:EX[P.bare]+" "+ukCore(n)+(q?"?":""), gr, trap:capG(Q.bare), why:"«"+EX[P.bare].toLowerCase()+"» → "+P.bare+"; "+Q.bare+" — «"+EX[Q.bare].toLowerCase()+"»."}; });
+  // «Я п'ю каву», «Я не їм м'ясо»
+  const VO=[["πίνω","я п’ю",CMP_DRINK],["τρώω","я їм",CMP_EAT]].filter(v=>kn(v[0]));
+  VO.forEach(([v,uv,L])=>{ const objs=Object.keys(L).map(cmpW).filter(cmpKnown); if(!objs.length) return;
+    T.push(()=>{ const n=shuffle(objs)[0]; const neg=kn("δεν") && Math.random()<0.4; const other=VO.find(x=>x[0]!==v);
+      const obj=(L[n.bare]||n.bare).split(" "); obj[obj.length-1]+=".";
+      const uk=capG(neg?uv.replace(/^я /,"я не "):uv)+" "+ukAcc(ukCore(n));
+      if(neg) return {uk, gr:["Δεν",v,...obj], trap:"όχι", why:"Перед дієсловом — δεν. όχι — це окреме «ні»."};
+      return {uk, gr:[capG(v),...obj], trap: other?capG(other[0]):"Δεν", why: other ? v+" — «"+uv.replace(/^я /,"")+"», "+other[0]+" — «"+other[1].replace(/^я /,"")+"»." : "Просто: "+v+" + що саме."}; }); });
   if(!T.length) return null; return shuffle(T)[0]();
 }
+/* A correctly built sentence counts as a review of the due words inside it (no penalty on a miss). */
+function cmpCredit(toks){ const t=today(); const nz=x=>" "+x.split(" ").map(gnorm).filter(Boolean).join(" ")+" "; const sn=nz(toks.join(" "));
+  const ACC={}; [CMP_ORD,CMP_HAVE,CMP_DRINK,CMP_EAT].forEach(m=>Object.entries(m).forEach(([k,v])=>{ if(v) ACC[k]=v; }));
+  WORDS.forEach(w=>{ const x=st(w.id); if(!x || w.kind!=="word" || x.d>t || x.b<2) return;
+    if(sn.includes(nz(w.bare)) || (ACC[w.bare] && sn.includes(nz(ACC[w.bare])))){ x.c++; x.b=Math.min(x.b+1, INTERVAL.length-1); x.d=addDays(t, INTERVAL[x.b]); if(x.b===KNOWN && !x.k) x.k=t; } });
+  touch(); }
 function renderCompose(c){
   const box=$("card"); box.replaceChildren(); const d=c.cmp;
   box.append(el("p","ask","Складіть речення"));
@@ -2582,6 +2626,7 @@ function renderCompose(c){
   check.onclick=()=>{ const got=chosen.map(b=>b.textContent); const ok=got.join(" ")===toks.join(" ");
     [...line.children].forEach((b,i)=>{ b.disabled=true; if(got[i]!==toks[i]) b.classList.add("bad"); }); line.classList.add(ok?"ok":"bad"); check.remove(); pool.remove();
     haptic(ok?18:[35,45,35]); $("card").classList.add("answered"); S.total++; if(ok) S.correct++; markActive(today());
+    if(ok) cmpCredit(toks);
     const fb=el("div","fb "+(ok?"ok":"bad")); fb.append(el("div","vd", ok?pick(YES):"Ось як правильно:"));
     const sent=toks.join(" "); fb.append(el("div","g",sent));
     if(!ok || got.includes(d.trap)) fb.append(el("div","why",d.why)); else fb.append(el("div",null,"Пастка була: «"+d.trap+"» — "+d.why));
@@ -2667,8 +2712,18 @@ function startSession(){
   { const info=c=>["intro","rule","gintro"].includes(c.type); for(let i=2;i<queue.length;i++){ if(info(queue[i]) && info(queue[i-1]) && info(queue[i-2])){
       const seen=new Set(queue.slice(0,i).filter(c=>c.type==="intro").map(c=>c.id)); const j=queue.findIndex((c,k)=>k>i && !info(c) && (!c.id || seen.has(c.id) || !queue.some(x=>x.type==="intro" && x.id===c.id)));
       if(j>0){ const [m]=queue.splice(j,1); queue.splice(i,0,m); } } } }
-  if(queue.length>=8 && Math.random()<0.7){ const d=cmpGen(); if(d) queue.splice(Math.floor(queue.length*0.5),0,{type:"compose",cmp:d});
-    if(progDay()>=55 && queue.length>=12 && Math.random()<0.6){ const d2=cmpGen(); if(d2 && d2.uk!==d.uk) queue.splice(Math.floor(queue.length*0.85),0,{type:"compose",cmp:d2}); } }
+  { // ~30% of practice cards are sentences (Duolingo-style tile building). Compose cards replace optional filler reviews, so the session does not get longer.
+    const SENT=["build","gap","compose","dlg","lsent"], info=c=>["intro","rule","gintro"].includes(c.type);
+    const prac=queue.filter(c=>!info(c)).length, have=queue.filter(c=>SENT.includes(c.type)).length;
+    let k=Math.max(0, Math.round((SENT_SHARE*prac-have)/(1-SENT_SHARE)));
+    const fill=new Set(review.map(w=>w.id));
+    const pool=[]; for(let t=0;t<60;t++){ const d=cmpGen(); if(d && !pool.some(x=>x.uk===d.uk)) pool.push(d); }
+    const made=pool.slice(0, Math.min(k, Math.ceil(pool.length/2))); // few sentences known yet → fewer cards, less repetition
+    made.forEach((d,j)=>{ let fi=-1; for(let i=queue.length-1;i>=0;i--){ const c=queue[i]; if(c.id && fill.has(c.id) && !SENT.includes(c.type) && c.type!=="match"){ fi=i; break; } }
+      if(fi<0){ for(let i=queue.length-1;i>=0;i--){ const c=queue[i], x=c.id&&st(c.id); if(x && x.b>=3 && !c.retry && !SENT.includes(c.type) && c.type!=="match" && BY_ID[c.id].kind!=="letter"){ fi=i; x.d=addDays(today(),1); break; } } } // a mature word can wait one day
+      if(fi>=0){ fill.delete(queue[fi].id); queue.splice(fi,1); } else if(j>=2) return;
+      const lo=Math.min(queue.length, queue.findIndex(c=>!info(c))+2); const pos=lo+Math.floor((queue.length-lo)*(j+1)/(made.length+1));
+      queue.splice(Math.max(lo,pos),0,{type:"compose",cmp:d}); }); }
   S={intro, queue, i:0, tested:new Set(), correct:0, total:0, missed:new Map(), retried:new Set()};
   saveSess(); show("session"); renderCard();
 }
