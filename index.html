@@ -1756,8 +1756,9 @@ function renderMission(){
 function renderRules(){ const bx=$("rules"); bx.replaceChildren(); const open=RULES.filter(r=>state.rules && state.rules[r.id]);
   open.forEach(r=>{ const d=el("details"); d.append(el("summary",null,r.title), ruleBody(r)); bx.append(d); });
   bx.classList.toggle("hidden",!open.length); const n=$("rulesNote"); if(n) n.textContent = open.length<RULES.length ? (open.length ? "Нові шпаргалки з’являтимуться разом із новими топіками." : "Шпаргалки з’являтимуться разом із новими топіками.") : ""; }
-const APP_VER="1.4.1";
+const APP_VER="1.4.2";
 const CHANGELOG=[
+ {v:"1.4.2", d:"17.12.2026", t:["Варіанти відповіді схожі за формою (знак питання, дужки, коми), тож форма більше не підказує","«Що ви почули?» — варіанти з тими самими словами","Речення: лише природні пари («рибу і вино», а не «молоко і вино»), «ти/ви хочеш…?» — питання, прибрано «Я не кажу», «Ти не йдеш» тощо"]},
  {v:"1.4.1", d:"17.12.2026", t:["Плитки в реченнях — без ком, крапок і великих літер: порядок не видно заздалегідь","Фрази частіше збираються з плиток, а не вгадуються за одним словом","Варіанти відповіді для фраз — схожі фрази з тими самими словами"]},
  {v:"1.4", d:"16.12.2026", t:["Більше речень: ~30% карток — скласти речення з плиток (як у Duolingo), з перших тижнів","Нові речення: замовлення, ціни, привітання, «у мене є…», «я п’ю / їм…»","Сесія не довша: речення замінюють частину повторень слів і зараховуються як їхнє повторення"]},
  {v:"1.3.1", d:"15.12.2026", t:["Виправлено: μπλε знову і знову показувалось як нове слово"]},
@@ -2546,7 +2547,9 @@ function orderPick(o){ const all=o.keys.map(k=>WORDS.find(w=>w.bare===k && w.kin
 /* «Нове речення»: a sentence the learner has never seen, built from words they already know.
    One wrong tile (article, person form or όχι) trains grammar in context. At most one per session. */
 const CMP_PLACE=["φαρμακείο","τουαλέτα","στάση","παραλία","τράπεζα","λιμάνι","ταμείο","είσοδος","έξοδος","φούρνος","μαγαζί","κλειδί","κουζίνα","ταξί","λεωφορείο","αεροδρόμιο","πόρτα","θάλασσα","γιατρός","νοσοκομείο","εστιατόριο","σχολείο","σούπερ μάρκετ"];
-const CMP_FOOD=["νερό","κρασί","ψωμί","τυρί","ψάρι","κρέας","κοτόπουλο","γάλα","τσάι","μήλο","πορτοκάλι"];
+const CMP_FOOD=["νερό","κρασί","ψωμί","τυρί","ψάρι","κρέας","κοτόπουλο","γάλα","τσάι"]; // uncountable only («Θέλω ψωμί»; not «Θέλω μήλο»)
+const CMP_PAIRS=[["ψάρι","κρασί"],["κρέας","κρασί"],["ψωμί","τυρί"],["τυρί","κρασί"],["νερό","κρασί"],["ψάρι","νερό"],["κοτόπουλο","νερό"],["ψωμί","νερό"],["τσάι","γάλα"],["κρέας","ψωμί"],["κοτόπουλο","ψωμί"]]; // natural pairs only
+const CMP_NEG_OK=["βλέπω","βλέπεις","ξέρω","ξέρεις","ξέρουμε","ξέρετε","μπορώ","μπορείς","μπορούμε","μπορείτε","δουλεύω","δουλεύεις","καταλαβαίνω","καταλαβαίνεις","περιμένω","πίνω","τρώω"]; // make sense without an object
 const GEN={"ο":"чоловічого","η":"жіночого","το":"середнього"};
 // value = accusative form (only where it differs); key = word.bare
 const CMP_ORD={"νερό":0,"κρασί":0,"μπύρα":0,"τσάι":0,"σαλάτα":0,"σουβλάκι":0,"χαλλούμι":0,"καφές":"καφέ","χυμός":"χυμό","μεζές":"μεζέ","καπουτσίνο":"καπουτσίνο","φρέντο εσπρέσο":"φρέντο εσπρέσο","φρέντο καπουτσίνο":"φρέντο καπουτσίνο","κυπριακός καφές":"κυπριακό καφέ"};
@@ -2573,10 +2576,12 @@ function cmpGen(){
   if(cmpKnown(ex) && food.length){ const tr=kn("έχεις")?"Έχεις":"Έχω"; T.push(()=>{ const n=food[0];
     return {uk:"У вас є "+ukCore(n)+"?", gr:["Έχετε",n.bare+";"], trap:tr, why:"«У вас» — це форма «ви»: έχετε. "+(tr==="Έχεις"?"έχεις — «ти маєш».":"έχω — «я маю».")}; }); }
   const thel=["θέλω","θέλεις","θέλουμε","θέλετε"].map(cmpW).filter(cmpKnown);
-  if(thel.length>=2 && food.length){ T.push(()=>{ const [P,Q]=shuffle(thel); const n=food[0]; const two=kn("και") && food.length>=2 && Math.random()<0.5;
-    const ukS=P.m.split(/[,;(]/)[0].trim()+" "+ukAcc(ukCore(n))+(two?" і "+ukAcc(ukCore(food[1])):"");
-    return {uk:capG(ukS), gr:[capG(P.bare), ...(two?[n.bare,"και",food[1].bare+"."]:[n.bare+"."])], trap:capG(Q.bare), why:"«"+P.m.split(" ")[0]+"» → "+P.bare+"; "+Q.bare+" — це «"+Q.m.split(/[,;(]/)[0].trim()+"»."}; }); }
-  const vs=WORDS.filter(w=>(w.b===6||w.b===24) && cmpKnown(w) && /^(я|ти|ми|ви) \S+$/.test(w.m) && !/^(θέλ|έχ|είμ|είσ)/.test(w.bare));
+  const pairs=CMP_PAIRS.map(pr=>pr.map(cmpW)).filter(pr=>pr.every(cmpKnown));
+  if(thel.length>=2 && food.length){ T.push(()=>{ const [P,Q]=shuffle(thel); const two=kn("και") && pairs.length && Math.random()<0.5; const pr=two?shuffle(shuffle(pairs)[0]):[food[0]]; const n=pr[0];
+    const q=/ις$|ετε$/.test(P.bare), end=q?";":".";
+    const ukS=P.m.split(/[,;(]/)[0].trim()+" "+ukAcc(ukCore(n))+(two?" і "+ukAcc(ukCore(pr[1])):"")+(q?"?":"");
+    return {uk:capG(ukS), gr:[capG(P.bare), ...(two?[n.bare,"και",pr[1].bare+end]:[n.bare+end])], trap:capG(Q.bare), why:"«"+P.m.split(" ")[0]+"» → "+P.bare+"; "+Q.bare+" — це «"+Q.m.split(/[,;(]/)[0].trim()+"»."}; }); }
+  const vs=WORDS.filter(w=>(w.b===6||w.b===24) && cmpKnown(w) && /^(я|ти|ми|ви) \S+$/.test(w.m) && CMP_NEG_OK.includes(w.bare));
   if(kn("δεν") && vs.length){ T.push(()=>{ const v=shuffle(vs)[0]; const sib=WORDS.filter(x=>x.b===6 && x!==v && cmpKnown(x) && x.bare.slice(0,3)===v.bare.slice(0,3));
     const useSib=sib.length && Math.random()<0.5; const tr=useSib ? shuffle(sib)[0].bare : "όχι";
     return {uk:capG(v.m.replace(/^(\S+) /,"$1 не ")), gr:["Δεν",v.bare+"."], trap:tr, why: useSib ? "«"+v.m.split(" ")[0]+"» → "+v.bare+"." : "Перед дієсловом — δεν. όχι — це окреме «ні»."}; }); }
@@ -2868,10 +2873,14 @@ function distractors(w, field){
   const core=m=>(m||"").replace(/\(.*?\)/g,"").replace(/[?!.…]/g,"").trim().toLowerCase(); const wc=core(w.m); const ok=x=>core(x.m)!==wc; // never offer a near-synonym (Τι κάνεις vs Τι κάνετε)
   const same = shuffle(WORDS.filter(x=>x.b===w.b && x.id!==w.id && x[field]!==w[field] && ok(x))).sort((a,b)=>sk(a)-sk(b));
   const other = shuffle(WORDS.filter(x=>x.b!==w.b && x[field]!==w[field] && (x.kind===w.kind) && ok(x))).sort((a,b)=>sk(a)-sk(b));
-  let pool=[...same.filter(x=>!sk(x)),...other.filter(x=>!sk(x)),...same.filter(sk),...other.filter(sk)];
+  // Distractors look like the answer (same punctuation, brackets, comma, number of words), so the form gives nothing away
+  const FT=[o=>/[?;]\s*$/.test(o),o=>/!\s*$/.test(o),o=>/\(/.test(o),o=>/,/.test(o),o=>/\//.test(o),o=>/\s/.test(o.trim()),o=>/\.\s*$/.test(o),o=>o[0]!==o[0].toLowerCase()];
+  const fw=FT.map(f=>f(w[field]||"")); const fm=x=>FT.reduce((n,f,i)=>n+(f(x[field]||"")!==fw[i]?1:0),0);
+  const sc=new Map(); [...same,...other].forEach(x=>sc.set(x, sk(x)*2+fm(x)+(x.b===w.b?0:0.6)+Math.random()*0.5));
+  let pool=[...same,...other].sort((a,b)=>sc.get(a)-sc.get(b));
   if(/ /.test(w.bare)){ const tk=x=>new Set((x.g+" "+x.m).toLowerCase().replace(/[.,!?;:…«»()]/g," ").split(/\s+/).filter(t=>t.length>2)); const mine=tk(w);
     const ov=x=>{ let n=0; tk(x).forEach(t=>{ if(mine.has(t)) n++; }); return n; };
-    const multi=WORDS.filter(x=>x.id!==w.id && x.kind===w.kind && / /.test(x.bare) && x[field]!==w[field] && ok(x) && ov(x)>0).sort((a,b)=>ov(b)-ov(a)||Math.random()-.5);
+    const multi=WORDS.filter(x=>x.id!==w.id && x.kind===w.kind && / /.test(x.bare) && x[field]!==w[field] && ok(x) && ov(x)>0).sort((a,b)=>(ov(b)-fm(b))-(ov(a)-fm(a))||Math.random()-.5);
     pool=[...multi,...pool]; }
   const out=[]; const seen=new Set([w[field]]);
   for(const x of pool){ if(!seen.has(x[field])){seen.add(x[field]); out.push(x[field]);} if(out.length===3) break; }
@@ -3139,7 +3148,13 @@ function soundDistractors(w){
   const cand=WORDS.filter(x=>x!==w && x.kind==="word" && st(x.id) && core(x.m)!==wc && plainG(x.bare)!==a && (x.bare.split(" ").length>1)===(w.bare.split(" ").length>1)).sort((p,q)=>sc(q)-sc(p)).slice(0,3).map(x=>x.m);
   const out=[...new Set(cand)]; if(out.length<3) distractors(w,"m").forEach(m=>{ if(out.length<3 && !out.includes(m) && m!==w.m) out.push(m); }); return out.slice(0,3);
 }
-function lsentItem(){ const d=cmpGen(); if(!d) return null; const others=[]; for(let k=0;k<12 && others.length<3;k++){ const e=cmpGen(); if(e && e.uk!==d.uk && !others.includes(e.uk)) others.push(e.uk); } return others.length>=2 ? {type:"lsent", cmp:d, opts:others} : null; }
+function lsentItem(){ const strip=u=>u.replace(/\s*\(.*?\)/g,"").replace(/! /g,", ").replace(/!$/,""); let d=cmpGen(); if(!d) return null; d={...d, uk:strip(d.uk)}; // the audio already tells «ти» from «ви»
+  // Close options: share words with the answer and end the same way (question vs statement), so one word isn't enough
+  const tk=x=>x.toLowerCase().replace(/[.,!?;:()]/g," ").split(/\s+/).filter(t=>t.length>1); const mine=new Set(tk(d.uk));
+  const cand=[]; for(let k=0;k<40;k++){ const e=cmpGen(); if(e && strip(e.uk)!==d.uk && !cand.includes(strip(e.uk))) cand.push(strip(e.uk)); }
+  const F=[/\?$/,/,/,/!/,/\(/]; const sc=u=>tk(u).filter(t=>mine.has(t)).length*2-F.reduce((n,r)=>n+(r.test(u)!==r.test(d.uk)?2:0),0)+Math.random();
+  const others=cand.sort((a,b)=>sc(b)-sc(a)).slice(0,3);
+  return others.length>=2 ? {type:"lsent", cmp:d, opts:others} : null; }
 function renderLsent(c){
   const d=c.cmp, sent=d.gr.join(" "); const box=$("card"); box.replaceChildren();
   box.append(el("p","ask","🎧 Що ви почули?"));
